@@ -1297,6 +1297,8 @@
   "lights.icon": "Ikon",
   "lights.image": "Illustrasjon",
   "lights.viewGallery": "Gallerivisning",
+  "lights.viewAreas": "Romvisning",
+  "lights.allAreas": "Alle rom",
   "lights.viewCompact": "Kompakt visning",
   "lights.selectMode": "Velg",
   "lights.scenes": "Scener",

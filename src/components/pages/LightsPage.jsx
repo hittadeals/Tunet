@@ -10,6 +10,7 @@ import {
   X,
   ChevronDown,
   ChevronRight,
+  ChevronLeft,
   Check,
   GripVertical,
   LayoutGrid,
@@ -18,6 +19,7 @@ import {
   Undo2,
   Edit2,
   Settings,
+  Sofa,
 } from '../../icons';
 import { getIconComponent } from '../../icons';
 import M3Slider from '../ui/M3Slider';
@@ -858,6 +860,7 @@ function LightsPage({
   const [viewMode, setViewMode] = useState(
     () => pageSettings?.[pageId]?.lightsView || 'gallery'
   );
+  const [activeArea, setActiveArea] = useState(null);
   const [selectMode, setSelectMode] = useState(false);
   const [multiSelected, setMultiSelected] = useState(() => new Set());
   const [collapsedAreas, setCollapsedAreas] = useState(() => new Set());
@@ -951,6 +954,7 @@ function LightsPage({
   const handleViewChange = useCallback(
     (mode) => {
       setViewMode(mode);
+      if (mode !== 'areas') setActiveArea(null);
       if (savePageSetting && pageId) savePageSetting(pageId, 'lightsView', mode);
     },
     [savePageSetting, pageId]
@@ -1117,6 +1121,31 @@ function LightsPage({
     });
     return result;
   }, [sortMode, remainingLights, getAreaName, t]);
+
+  // Rooms view: areas in registry order, lights without an area last.
+  const areaSections = useMemo(() => {
+    const groups = new Map();
+    sortedLights.forEach((entity) => {
+      const name = getAreaName(entity) || t('lights.noArea') || 'Other';
+      if (!groups.has(name)) groups.set(name, []);
+      groups.get(name).push(entity);
+    });
+    const order = new Map(areas.map((area, index) => [area.name || area.area_id, index]));
+    return [...groups.entries()].sort(([aName], [bName]) => {
+      const aIndex = order.has(aName) ? order.get(aName) : Number.MAX_SAFE_INTEGER;
+      const bIndex = order.has(bName) ? order.get(bName) : Number.MAX_SAFE_INTEGER;
+      if (aIndex !== bIndex) return aIndex - bIndex;
+      return aName.localeCompare(bName);
+    });
+  }, [sortedLights, areas, getAreaName, t]);
+
+  const activeAreaSection = useMemo(
+    () =>
+      viewMode === 'areas' && activeArea
+        ? areaSections.find(([name]) => name === activeArea) || null
+        : null,
+    [viewMode, activeArea, areaSections]
+  );
 
   const sceneQuickActions = useMemo(
     () => availableLights.filter((e) => e.entity_id.startsWith('scene.')).slice(0, 10),
@@ -1394,6 +1423,119 @@ function LightsPage({
       </div>
     );
 
+  const renderAreaIndicators = (lights) =>
+    lights.slice(0, 8).map((entity) => (
+      <span
+        key={entity.entity_id}
+        aria-hidden="true"
+        className="h-1.5 w-1.5 shrink-0 rounded-full"
+        style={{
+          backgroundColor:
+            entity.state === 'on'
+              ? entity.entity_id.startsWith('scene.')
+                ? '#a78bfa'
+                : getLightColor(entity, entities)
+              : 'var(--text-muted)',
+          opacity: entity.state === 'on' ? 1 : 0.35,
+        }}
+      />
+    ));
+
+  const renderAreaOverview = () => (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      {areaSections.map(([areaName, lights]) => {
+        const onInArea = lights.filter((e) => e.state === 'on').length;
+        const isActive = onInArea > 0;
+        return (
+          <button
+            key={areaName}
+            type="button"
+            onClick={() => setActiveArea(areaName)}
+            aria-label={`${areaName}: ${onInArea} ${t('common.on') || 'on'} / ${lights.length}`}
+            className={`group relative overflow-hidden rounded-3xl border p-4 text-left transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg ${
+              isActive
+                ? 'border-[color-mix(in_srgb,var(--accent-color)_38%,var(--glass-border))] bg-[color-mix(in_srgb,var(--accent-color)_8%,var(--glass-bg))]'
+                : 'border-[var(--glass-border)] bg-[var(--glass-bg)] hover:bg-[var(--glass-bg-hover)]'
+            }`}
+          >
+            {isActive && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-10 -right-10 h-28 w-28 rounded-full opacity-40 blur-2xl"
+                style={{ backgroundColor: 'var(--accent-color)' }}
+              />
+            )}
+            <div className="relative flex items-start justify-between gap-2">
+              <span
+                className={`flex h-10 w-10 items-center justify-center rounded-2xl transition-colors ${
+                  isActive
+                    ? 'bg-[color-mix(in_srgb,var(--accent-color)_18%,transparent)] text-[var(--accent-color)]'
+                    : 'bg-[var(--glass-bg-hover)] text-[var(--text-secondary)]'
+                }`}
+              >
+                <Sofa className="h-5 w-5" />
+              </span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${
+                  isActive
+                    ? 'bg-[color-mix(in_srgb,var(--accent-color)_16%,transparent)] text-[var(--accent-color)]'
+                    : 'bg-[var(--glass-bg-hover)] text-[var(--text-muted)]'
+                }`}
+              >
+                {onInArea}/{lights.length}
+              </span>
+            </div>
+            <p className="relative mt-3 truncate text-sm font-semibold text-[var(--text-primary)]">
+              {areaName}
+            </p>
+            <div className="relative mt-2 flex items-center gap-1">
+              {renderAreaIndicators(lights)}
+            </div>
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const renderAreaDetail = ([areaName, lights]) => {
+    const onInArea = lights.filter((e) => e.state === 'on').length;
+    return (
+      <div className="animate-in fade-in duration-300">
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setActiveArea(null)}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-bg)] px-3 text-[11px] font-bold tracking-widest text-[var(--text-secondary)] uppercase transition-colors hover:bg-[var(--glass-bg-hover)] hover:text-[var(--text-primary)]"
+          >
+            <ChevronLeft className="h-3.5 w-3.5" />
+            {t('lights.allAreas') || 'All rooms'}
+          </button>
+          <div className="min-w-0 flex-1">
+            <h3 className="truncate text-lg font-semibold text-[var(--text-primary)]">
+              {areaName}
+            </h3>
+            <p className="text-[11px] text-[var(--text-muted)]">
+              {onInArea} {(t('common.on') || 'On').toLowerCase()} · {lights.length}{' '}
+              {t('lights.total') || 'total'}
+            </p>
+          </div>
+          {onInArea > 0 && (
+            <button
+              type="button"
+              onClick={() => handleAreaOff(lights)}
+              aria-label={`${areaName}: ${t('lights.allOff') || 'All off'}`}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-bg)] px-3 text-[11px] font-bold tracking-widest text-[var(--text-secondary)] uppercase transition-colors hover:bg-[var(--glass-bg-hover)] hover:text-[var(--text-primary)]"
+            >
+              <Power className="h-3.5 w-3.5" />
+              {t('lights.allOff') || 'All off'}
+            </button>
+          )}
+        </div>
+        {renderGrid(lights)}
+      </div>
+    );
+  };
+
   const hasActiveFilter = Boolean(searchTerm.trim());
 
   return (
@@ -1444,6 +1586,20 @@ function LightsPage({
               }`}
             >
               <ListChecks className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleViewChange('areas')}
+              aria-pressed={viewMode === 'areas'}
+              aria-label={t('lights.viewAreas') || 'Room view'}
+              title={t('lights.viewAreas') || 'Room view'}
+              className={`flex h-10 w-10 items-center justify-center transition-colors ${
+                viewMode === 'areas'
+                  ? 'bg-[var(--accent-bg)] text-[var(--accent-color)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              <Sofa className="h-4 w-4" />
             </button>
           </div>
           <button
@@ -1749,7 +1905,7 @@ function LightsPage({
       {/* ── Content ───────────────────────────────────────────────────────── */}
       {totalCount > 0 ? (
         <>
-          {showFavoritesSection && (
+          {showFavoritesSection && viewMode !== 'areas' && (
             <div className="mb-6">
               <div className="mb-3 flex items-center gap-2">
                 <Star className="h-3.5 w-3.5 text-[var(--domain-light)]" fill="currentColor" />
@@ -1764,7 +1920,13 @@ function LightsPage({
               {renderGrid(favoriteLights)}
             </div>
           )}
-          {areaGroups ? (
+          {viewMode === 'areas' ? (
+            activeAreaSection ? (
+              renderAreaDetail(activeAreaSection)
+            ) : (
+              renderAreaOverview()
+            )
+          ) : areaGroups ? (
             <div className="space-y-6">
               {[...areaGroups.entries()].map(([areaName, lights]) => {
                 const collapsed = collapsedAreas.has(areaName);
