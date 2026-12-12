@@ -2,7 +2,7 @@
 // Online launches always get the newest shell, so a deploy is visible
 // immediately instead of after an extra app restart.
 
-const CACHE_NAME = 'tunet-pwa-v9';
+const CACHE_NAME = 'tunet-pwa-v10';
 // Artwork changes rarely and is expensive to re-download, so it lives in its
 // own cache that survives app updates. A bounded cache keeps storage in check.
 const ART_CACHE_NAME = 'tunet-device-art-v1';
@@ -164,6 +164,10 @@ async function cacheFirst(request, cacheName = CACHE_NAME) {
 }
 
 self.addEventListener('install', (event) => {
+  // Activate immediately instead of waiting for every dashboard window to
+  // close. Without this an installed PWA that stays open can keep an old
+  // build cached for days.
+  self.skipWaiting();
   event.waitUntil(
     (async () => {
       await precacheShell();
