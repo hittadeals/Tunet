@@ -282,6 +282,53 @@ export const HomeAssistantProvider = ({ children, config }) => {
     [applyRegistryMetadata, setEntities]
   );
 
+  /**
+   * Re-read the HA registries and re-apply area/device metadata to the current
+   * entities. The registry is not part of `subscribeEntities`, so without this
+   * a light added or moved to another area stays in "Other" until a reload.
+   */
+  const loadRegistryMetadata = useCallback(
+    async (connInstance) => {
+      if (!connInstance) return;
+      try {
+        const [deviceRegistry, entityRegistry] = await Promise.all([
+          getDeviceRegistry(connInstance),
+          getEntityRegistry(connInstance),
+        ]);
+
+        // Ignore a response that belongs to a connection we already replaced.
+        if (connectionRef.current !== connInstance) return;
+
+        entityRegistryByIdRef.current = buildRegistryLookupMap(entityRegistry, 'entity_id');
+        deviceRegistryByIdRef.current = buildRegistryLookupMap(deviceRegistry, 'id');
+
+        if (rawEntitiesRef.current && Object.keys(rawEntitiesRef.current).length > 0) {
+          setEntities(applyRegistryMetadata(rawEntitiesRef.current));
+        }
+      } catch (err) {
+        const resultError = err?.error || err;
+        const errorCode = resultError?.code;
+        const errorMessage = String(resultError?.message || '').toLowerCase();
+        const isExpectedRegistryError =
+          errorCode === 'unknown_command' ||
+          errorCode === 'not_found' ||
+          errorCode === 'unauthorized' ||
+          errorCode === 'forbidden' ||
+          errorMessage.includes('unknown command') ||
+          errorMessage.includes('not found') ||
+          errorMessage.includes('unauthorized') ||
+          errorMessage.includes('forbidden') ||
+          errorMessage.includes('entity_registry') ||
+          errorMessage.includes('device_registry');
+
+        if (!isExpectedRegistryError) {
+          console.warn('[HA] Failed to load registry metadata:', err);
+        }
+      }
+    },
+    [applyRegistryMetadata, setEntities]
+  );
+
   useEffect(() => {
     setOAuthAuthProvider(authRef);
     return () => {
@@ -439,43 +486,6 @@ export const HomeAssistantProvider = ({ children, config }) => {
       }
     }
 
-    async function fetchRegistryMetadata(connInstance) {
-      try {
-        const [deviceRegistry, entityRegistry] = await Promise.all([
-          getDeviceRegistry(connInstance),
-          getEntityRegistry(connInstance),
-        ]);
-
-        if (!isCurrentAttempt()) return;
-
-        entityRegistryByIdRef.current = buildRegistryLookupMap(entityRegistry, 'entity_id');
-        deviceRegistryByIdRef.current = buildRegistryLookupMap(deviceRegistry, 'id');
-
-        if (rawEntitiesRef.current && Object.keys(rawEntitiesRef.current).length > 0) {
-          setEntities(applyRegistryMetadata(rawEntitiesRef.current));
-        }
-      } catch (err) {
-        const resultError = err?.error || err;
-        const errorCode = resultError?.code;
-        const errorMessage = String(resultError?.message || '').toLowerCase();
-        const isExpectedRegistryError =
-          errorCode === 'unknown_command' ||
-          errorCode === 'not_found' ||
-          errorCode === 'unauthorized' ||
-          errorCode === 'forbidden' ||
-          errorMessage.includes('unknown command') ||
-          errorMessage.includes('not found') ||
-          errorMessage.includes('unauthorized') ||
-          errorMessage.includes('forbidden') ||
-          errorMessage.includes('entity_registry') ||
-          errorMessage.includes('device_registry');
-
-        if (!isExpectedRegistryError) {
-          console.warn('[HA] Failed to load registry metadata:', err);
-        }
-      }
-    }
-
     const persistConfig = (urlUsed) => {
       try {
         localStorage.setItem('ha_url', urlUsed.replace(/\/$/, ''));
@@ -511,7 +521,7 @@ export const HomeAssistantProvider = ({ children, config }) => {
       setActiveUrl(url);
       persistConfig(url);
       fetchCurrentUser(connInstance);
-      fetchRegistryMetadata(connInstance);
+      loadRegistryMetadata(connInstance);
       const unsub = subscribeEntities(connInstance, (updatedEntities) => {
         if (isCurrentAttempt()) {
           pushEntitySnapshot(updatedEntities);
@@ -556,7 +566,7 @@ export const HomeAssistantProvider = ({ children, config }) => {
       persistConfig(url);
       fetchHaConfig(connInstance);
       fetchCurrentUser(connInstance);
-      fetchRegistryMetadata(connInstance);
+      loadRegistryMetadata(connInstance);
       const unsub = subscribeEntities(connInstance, (updatedEntities) => {
         if (isCurrentAttempt()) {
           pushEntitySnapshot(updatedEntities);
@@ -640,9 +650,47 @@ export const HomeAssistantProvider = ({ children, config }) => {
     cleanupConnection,
     setEntities,
     applyRegistryMetadata,
+    loadRegistryMetadata,
     pushEntitySnapshot,
     subscribePersistentNotifications,
   ]);
+
+  // Keep area/device metadata fresh. Registry changes are not pushed through
+  // subscribeEntities, so refresh when the dashboard regains focus and every
+  // few minutes on always-on wall tablets.
+  useEffect(() => {
+    if (!conn) return undefined;
+
+    let disposed = false;
+    let debounceTimer = null;
+
+    const refresh = () => {
+      if (disposed) return;
+      if (globalThis.document?.visibilityState === 'hidden') return;
+      loadRegistryMetadata(conn);
+    };
+
+    const scheduleRefresh = () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(refresh, 500);
+    };
+
+    const handleVisibilityChange = () => {
+      if (globalThis.document?.visibilityState === 'visible') scheduleRefresh();
+    };
+
+    globalThis.window?.addEventListener('focus', scheduleRefresh);
+    globalThis.document?.addEventListener('visibilitychange', handleVisibilityChange);
+    const intervalId = setInterval(refresh, 5 * 60_000);
+
+    return () => {
+      disposed = true;
+      if (debounceTimer) clearTimeout(debounceTimer);
+      clearInterval(intervalId);
+      globalThis.window?.removeEventListener('focus', scheduleRefresh);
+      globalThis.document?.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [conn, loadRegistryMetadata]);
 
   // Handle connection events
   useEffect(() => {

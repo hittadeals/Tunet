@@ -858,7 +858,7 @@ function LightsPage({
   const [settingsQuery, setSettingsQuery] = useState('');
   const [expandedId, setExpandedId] = useState(null);
   const [viewMode, setViewMode] = useState(
-    () => pageSettings?.[pageId]?.lightsView || 'gallery'
+    () => pageSettings?.[pageId]?.lightsView || 'areas'
   );
   const [activeArea, setActiveArea] = useState(null);
   const [selectMode, setSelectMode] = useState(false);
@@ -922,17 +922,41 @@ function LightsPage({
     };
   }, [settingsOpen]);
 
-  // Fetch areas for grouping
+  // Fetch areas for grouping, and keep the list fresh when rooms are added or
+  // renamed in Home Assistant. Area changes are not part of subscribeEntities.
   useEffect(() => {
-    if (!conn) return;
+    if (!conn) return undefined;
     let cancelled = false;
-    getAreas(conn)
-      .then((result) => {
-        if (!cancelled) setAreas(result);
-      })
-      .catch(() => {});
+    let debounceTimer = null;
+
+    const loadAreas = () => {
+      getAreas(conn)
+        .then((result) => {
+          if (!cancelled) setAreas(result);
+        })
+        .catch(() => {});
+    };
+
+    const scheduleRefresh = () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(loadAreas, 500);
+    };
+
+    const handleVisibilityChange = () => {
+      if (globalThis.document?.visibilityState === 'visible') scheduleRefresh();
+    };
+
+    loadAreas();
+    globalThis.window?.addEventListener('focus', scheduleRefresh);
+    globalThis.document?.addEventListener('visibilitychange', handleVisibilityChange);
+    const intervalId = setInterval(loadAreas, 5 * 60_000);
+
     return () => {
       cancelled = true;
+      if (debounceTimer) clearTimeout(debounceTimer);
+      clearInterval(intervalId);
+      globalThis.window?.removeEventListener('focus', scheduleRefresh);
+      globalThis.document?.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [conn]);
 

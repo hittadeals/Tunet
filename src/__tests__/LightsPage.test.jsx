@@ -1,6 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import LightsPage from '../components/pages/LightsPage';
+import { getAreas } from '../services/haClient';
+
+vi.mock('../services/haClient', () => ({ getAreas: vi.fn() }));
 
 const light = (entityId, name, areaName, state = 'off') => ({
   entity_id: entityId,
@@ -32,6 +35,59 @@ const renderPage = (overrides = {}) =>
   );
 
 describe('LightsPage rooms view', () => {
+  beforeEach(() => {
+    getAreas.mockReset();
+    getAreas.mockResolvedValue([]);
+  });
+
+  it('opens in the room view when no view has been saved', () => {
+    renderPage();
+
+    expect(screen.getByRole('button', { name: /^Vardagsrum/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Kök/ })).toBeInTheDocument();
+  });
+
+  it('respects a saved non-room view', () => {
+    renderPage({ pageSettings: { lights: { lightsView: 'gallery' } } });
+
+    expect(screen.getByText('Taklampa')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'lights.viewGallery' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+  });
+
+  it('picks up rooms added in Home Assistant while the page is open', async () => {
+    getAreas
+      .mockResolvedValueOnce([{ area_id: 'living', name: 'Vardagsrum' }])
+      .mockResolvedValue([
+        { area_id: 'living', name: 'Vardagsrum' },
+        { area_id: 'kitchen', name: 'Kök' },
+      ]);
+
+    const areaEntities = {
+      'light.living': {
+        entity_id: 'light.living',
+        state: 'on',
+        attributes: { friendly_name: 'Vardagsrumslampa', area_id: 'living' },
+      },
+      'light.kitchen': {
+        entity_id: 'light.kitchen',
+        state: 'off',
+        attributes: { friendly_name: 'Kökslampa', area_id: 'kitchen' },
+      },
+    };
+
+    renderPage({ entities: areaEntities, conn: {} });
+
+    expect(await screen.findByRole('button', { name: /^Vardagsrum/ })).toBeInTheDocument();
+
+    act(() => document.dispatchEvent(new Event('visibilitychange')));
+
+    expect(await screen.findByRole('button', { name: /^Kök/ })).toBeInTheDocument();
+    expect(getAreas).toHaveBeenCalledTimes(2);
+  });
+
   it('saves the rooms view mode when selected', () => {
     const savePageSetting = vi.fn();
     renderPage({ savePageSetting });
