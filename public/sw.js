@@ -178,8 +178,7 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// The new worker waits until the user accepts the update, so a running
-// dashboard never ends up with assets from two different versions.
+// Kept for pages from older builds that still post SKIP_WAITING.
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
@@ -188,25 +187,35 @@ self.addEventListener('message', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    Promise.all([
-      caches
-        .keys()
-        .then((keys) =>
-          Promise.all(
-            keys
-              .filter((key) => key !== CACHE_NAME && key !== ART_CACHE_NAME)
-              .map((key) => caches.delete(key))
-          )
-        ),
+    (async () => {
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter((key) => key !== CACHE_NAME && key !== ART_CACHE_NAME)
+          .map((key) => caches.delete(key))
+      );
+
       // Fetch the navigation request in parallel with service-worker startup.
       // On a cold PWA launch this removes a full network round trip from the
       // time it takes before the cached shell can be shown.
-      self.registration.navigationPreload
-        ? self.registration.navigationPreload.enable()
-        : Promise.resolve(),
-    ])
+      if (self.registration.navigationPreload) {
+        await self.registration.navigationPreload.enable();
+      }
+
+      await self.clients.claim();
+
+      // Reload open dashboard windows once, so a page from the previous build
+      // cannot keep running against the new worker and its cache.
+      try {
+        const windows = await self.clients.matchAll({ type: 'window' });
+        await Promise.all(
+          windows.map((client) => client.navigate(client.url).catch(() => {}))
+        );
+      } catch {
+        // Older browsers may not expose WindowClient.navigate.
+      }
+    })()
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {

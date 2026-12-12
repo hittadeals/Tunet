@@ -43,7 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Fixed toggles that stayed unresponsive for ten seconds when Home Assistant did not echo the state.
 - Fixed the service worker taking over the running dashboard, and added an offline fallback page.
 - Fixed reverse-proxy deployments putting every client in one rate-limit bucket, and stopped the `X-Forwarded-For` warning on startup.
-- The PWA now activates a new service worker immediately and reloads a controlled page once, so a deploy is no longer stuck behind a cached shell; it also checks for updates when it regains focus.
+- The PWA now activates a new service worker immediately, clears old caches and reloads open dashboard windows once, so a deploy is no longer stuck behind a cached shell; it also checks for updates when it regains focus.
 - The lights page opens in the room view by default, picks up lights and areas added or moved in Home Assistant without a reload, and includes new lights automatically even when a custom selection was saved.
 
 ## [1.23.0]
