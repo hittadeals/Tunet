@@ -43,7 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Fixed the service worker taking over the running dashboard, and added an offline fallback page.
 - Fixed reverse-proxy deployments putting every client in one rate-limit bucket, and stopped the `X-Forwarded-For` warning on startup.
 - The PWA now shows a new deploy on the next online launch instead of after an extra restart, and checks for worker updates when it regains focus.
-- The lights page opens in the room view by default and picks up lights and areas added or moved in Home Assistant without a reload.
+- The lights page opens in the room view by default, picks up lights and areas added or moved in Home Assistant without a reload, and includes new lights automatically even when a custom selection was saved.
 
 ## [1.23.0]
 

@@ -868,8 +868,10 @@ function LightsPage({
     () => pageSettings?.[pageId]?.lightsOrder || []
   );
   const [draggingId, setDraggingId] = useState(null);
-  const [selectedIds, setSelectedIds] = useState(() => {
-    const saved = pageSettings?.[pageId]?.lightsSelection;
+  // Hidden devices are stored as an exclusion list so lamps added later are
+  // visible automatically. `null` means nothing has been hidden yet.
+  const [hiddenIds, setHiddenIds] = useState(() => {
+    const saved = pageSettings?.[pageId]?.lightsHidden;
     return Array.isArray(saved) ? saved : null;
   });
   const [favorites, setFavorites] = useState(
@@ -1030,10 +1032,27 @@ function LightsPage({
       }),
     [entities]
   );
-  const selectedSet = selectedIds ? new Set(selectedIds) : null;
-  const availableLights = selectedSet
-    ? allDevices.filter((entity) => selectedSet.has(entity.entity_id))
-    : allDevices;
+  const hiddenSet = useMemo(() => new Set(hiddenIds ?? []), [hiddenIds]);
+  const availableLights = useMemo(
+    () => allDevices.filter((entity) => !hiddenSet.has(entity.entity_id)),
+    [allDevices, hiddenSet]
+  );
+
+  // One-time migration of the old inclusion list (`lightsSelection`) into the
+  // exclusion list. Devices the user had not selected stay hidden; anything
+  // added from now on is not in the list and therefore visible.
+  const legacySelection = pageSettings?.[pageId]?.lightsSelection;
+  useEffect(() => {
+    if (hiddenIds !== null || !Array.isArray(legacySelection) || allDevices.length === 0) {
+      return;
+    }
+    const selected = new Set(legacySelection);
+    const migrated = allDevices
+      .map((entity) => entity.entity_id)
+      .filter((entityId) => !selected.has(entityId));
+    setHiddenIds(migrated);
+    if (savePageSetting && pageId) savePageSetting(pageId, 'lightsHidden', migrated);
+  }, [hiddenIds, legacySelection, allDevices, savePageSetting, pageId]);
 
   const favoriteSet = useMemo(() => new Set(favorites), [favorites]);
 
@@ -1336,24 +1355,19 @@ function LightsPage({
     if (savePageSetting && pageId) savePageSetting(pageId, 'lightsOrder', ids);
   }, [sortMode, manualOrder.length, sortedLights, savePageSetting, pageId]);
 
-  const saveSelection = (next) => {
-    setSelectedIds(next);
-    if (savePageSetting && pageId) savePageSetting(pageId, 'lightsSelection', next);
+  const saveHidden = (next) => {
+    setHiddenIds(next);
+    if (savePageSetting && pageId) savePageSetting(pageId, 'lightsHidden', next);
   };
 
   const toggleDevice = (entityId) => {
-    const base = selectedSet ? [...selectedSet] : allDevices.map((entity) => entity.entity_id);
-    const next = base.includes(entityId)
-      ? base.filter((item) => item !== entityId)
-      : [...base, entityId];
-    const normalized =
-      next.length === allDevices.length
-        ? null
-        : allDevices.map((entity) => entity.entity_id).filter((item) => next.includes(item));
-    saveSelection(normalized);
+    const next = new Set(hiddenIds ?? []);
+    if (next.has(entityId)) next.delete(entityId);
+    else next.add(entityId);
+    saveHidden(allDevices.map((entity) => entity.entity_id).filter((id) => next.has(id)));
   };
 
-  const selectAllDevices = () => saveSelection(null);
+  const selectAllDevices = () => saveHidden([]);
 
   const getArtKey = (entity) => {
     const override = customArt?.[entity.entity_id];
@@ -1729,7 +1743,7 @@ function LightsPage({
 
           <div className="grid gap-2">
             {settingsLights.map((entity) => {
-              const checked = !selectedSet || selectedSet.has(entity.entity_id);
+              const checked = !hiddenSet.has(entity.entity_id);
               const expanded = expandedId === entity.entity_id;
               const iconName = getIconName(entity);
               const Icon = iconName ? getIconComponent(iconName) || Lightbulb : Lightbulb;

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import LightsPage from '../components/pages/LightsPage';
 import { getAreas } from '../services/haClient';
@@ -55,6 +55,48 @@ describe('LightsPage rooms view', () => {
       'aria-pressed',
       'true'
     );
+  });
+
+  it('includes lights added after a hidden selection was saved', () => {
+    renderPage({
+      entities: {
+        ...entities,
+        'light.hall': light('light.hall', 'Hallampa', 'Hall', 'on'),
+      },
+      pageSettings: {
+        lights: {
+          lightsView: 'gallery',
+          lightsSort: 'name-az',
+          lightsHidden: ['light.kitchen'],
+        },
+      },
+    });
+
+    expect(screen.getByText('Hallampa')).toBeInTheDocument();
+    expect(screen.queryByText('Kökslampa')).not.toBeInTheDocument();
+  });
+
+  it('migrates the old inclusion selection to a hidden list', async () => {
+    const savePageSetting = vi.fn();
+    renderPage({
+      pageSettings: {
+        lights: {
+          lightsView: 'gallery',
+          lightsSort: 'name-az',
+          lightsSelection: ['light.living_ceiling'],
+        },
+      },
+      savePageSetting,
+    });
+
+    await waitFor(() =>
+      expect(savePageSetting).toHaveBeenCalledWith('lights', 'lightsHidden', [
+        'light.living_floor',
+        'light.kitchen',
+      ])
+    );
+    await waitFor(() => expect(screen.queryByText('Golvlampa')).not.toBeInTheDocument());
+    expect(screen.getByText('Taklampa')).toBeInTheDocument();
   });
 
   it('picks up rooms added in Home Assistant while the page is open', async () => {
