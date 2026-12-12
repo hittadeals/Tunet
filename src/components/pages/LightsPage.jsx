@@ -46,10 +46,12 @@ const LAMP_ICON_PRESETS = [
 
 const isUnavailableState = (state) => state === 'unavailable' || state === 'unknown';
 
-/** Service domain for a tile: lights, virtual switches and scenes. */
+/** Service domain for a tile: lights, switches, virtual switches and scenes. */
+const CONTROL_DOMAINS = new Set(['light', 'switch', 'input_boolean', 'scene']);
+
 const getControlDomain = (entityId) => {
   const domain = String(entityId || '').split('.')[0];
-  return domain === 'scene' || domain === 'input_boolean' ? domain : 'light';
+  return CONTROL_DOMAINS.has(domain) ? domain : 'light';
 };
 
 /**
@@ -188,7 +190,7 @@ const LightTile = memo(
     const { entity_id, state, attributes } = entity;
     const domain = entity_id.split('.')[0];
     const isLight = domain === 'light';
-    const isSwitch = domain === 'input_boolean';
+    const isSwitch = domain === 'input_boolean' || domain === 'switch';
     const isScene = domain === 'scene';
     const isOn = state === 'on' || (isScene && state === 'scening');
     const isUnavailable = state === 'unavailable' || (state === 'unknown' && !isScene);
@@ -494,7 +496,7 @@ const CompactLightTile = memo(function CompactLightTile({
   const { entity_id, state, attributes } = entity;
   const domain = entity_id.split('.')[0];
   const isLight = domain === 'light';
-  const isSwitch = domain === 'input_boolean';
+  const isSwitch = domain === 'input_boolean' || domain === 'switch';
   const isScene = domain === 'scene';
   const isOn = state === 'on' || (isScene && state === 'scening');
   const isUnavailable = state === 'unavailable' || (state === 'unknown' && !isScene);
@@ -1028,7 +1030,7 @@ function LightsPage({
       Object.values(entities).filter((e) => {
         if (e.state === undefined) return false;
         const domain = e.entity_id.split('.')[0];
-        return domain === 'light' || domain === 'input_boolean' || domain === 'scene';
+        return domain === 'light' || domain === 'switch' || domain === 'input_boolean' || domain === 'scene';
       }),
     [entities]
   );

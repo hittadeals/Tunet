@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Cards can now be duplicated from edit mode; the copy keeps the configuration and points at the same entity.
+- The lights page includes `switch` entities alongside lights and virtual switches, and controls them through the switch domain.
 - Home Assistant persistent notifications are now shown as toasts instead of being invisible.
 - A visible focus ring on every control, keyboard activation for the calendar, room and person cards, and real listbox keyboard navigation in the dropdowns.
 - Skeleton placeholders replace the plain "LOADING" text in the calendar and todo cards.
@@ -42,7 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Fixed toggles that stayed unresponsive for ten seconds when Home Assistant did not echo the state.
 - Fixed the service worker taking over the running dashboard, and added an offline fallback page.
 - Fixed reverse-proxy deployments putting every client in one rate-limit bucket, and stopped the `X-Forwarded-For` warning on startup.
-- The PWA now shows a new deploy on the next online launch instead of after an extra restart, and checks for worker updates when it regains focus.
+- The PWA now activates a new service worker immediately and reloads a controlled page once, so a deploy is no longer stuck behind a cached shell; it also checks for updates when it regains focus.
 - The lights page opens in the room view by default, picks up lights and areas added or moved in Home Assistant without a reload, and includes new lights automatically even when a custom selection was saved.
 
 ## [1.23.0]

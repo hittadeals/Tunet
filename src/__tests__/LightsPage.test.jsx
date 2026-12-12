@@ -76,6 +76,32 @@ describe('LightsPage rooms view', () => {
     expect(screen.queryByText('Kökslampa')).not.toBeInTheDocument();
   });
 
+  it('includes switch entities and toggles them through the switch domain', async () => {
+    const callService = vi.fn();
+    renderPage({
+      callService,
+      entities: {
+        ...entities,
+        'switch.coffee': {
+          entity_id: 'switch.coffee',
+          state: 'off',
+          attributes: { friendly_name: 'Kaffebryggare' },
+        },
+      },
+      pageSettings: { lights: { lightsView: 'gallery', lightsSort: 'name-az' } },
+    });
+
+    expect(screen.getByText('Kaffebryggare')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Kaffebryggare: common.on' }));
+
+    await waitFor(() =>
+      expect(callService).toHaveBeenCalledWith('switch', 'toggle', {
+        entity_id: 'switch.coffee',
+      })
+    );
+  });
+
   it('migrates the old inclusion selection to a hidden list', async () => {
     const savePageSetting = vi.fn();
     renderPage({
