@@ -55,6 +55,7 @@ export const enrichEntitiesWithRegistryMetadata = (
     assignIfMissing('model', deviceRegistryEntry?.model);
     assignIfMissing('device_model', deviceRegistryEntry?.model);
     assignIfMissing('device_name', getPreferredDeviceName(deviceRegistryEntry));
+    assignIfMissing('device_id', entityRegistryEntry?.device_id);
     assignIfMissing('area_id', entityRegistryEntry?.area_id || deviceRegistryEntry?.area_id);
 
     if (Object.keys(metadata).length === 0) {

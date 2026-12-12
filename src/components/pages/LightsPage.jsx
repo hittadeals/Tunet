@@ -27,6 +27,7 @@ import DeviceArtImage from '../ui/DeviceArtImage';
 import DeviceArtPicker from '../ui/DeviceArtPicker';
 import IconPicker from '../ui/IconPicker';
 import { getAreas } from '../../services/haClient';
+import { collapseLightsByDevice } from '../../utils/lightDevices';
 
 const SLIDER_DEBOUNCE_MS = 200;
 
@@ -862,6 +863,9 @@ function LightsPage({
   const [viewMode, setViewMode] = useState(
     () => pageSettings?.[pageId]?.lightsView || 'areas'
   );
+  const [showSegments, setShowSegments] = useState(
+    () => pageSettings?.[pageId]?.lightsShowSegments === true
+  );
   const [activeArea, setActiveArea] = useState(null);
   const [selectMode, setSelectMode] = useState(false);
   const [multiSelected, setMultiSelected] = useState(() => new Set());
@@ -988,6 +992,14 @@ function LightsPage({
     [savePageSetting, pageId]
   );
 
+  const handleToggleSegments = useCallback(() => {
+    setShowSegments((current) => {
+      const next = !current;
+      if (savePageSetting && pageId) savePageSetting(pageId, 'lightsShowSegments', next);
+      return next;
+    });
+  }, [savePageSetting, pageId]);
+
   const handleToggleSelectMode = useCallback(() => {
     setSelectMode((value) => {
       if (value) setMultiSelected(new Set());
@@ -1039,6 +1051,11 @@ function LightsPage({
     () => allDevices.filter((entity) => !hiddenSet.has(entity.entity_id)),
     [allDevices, hiddenSet]
   );
+  // One tile per physical device by default; segments are opt-in.
+  const visibleLights = useMemo(
+    () => collapseLightsByDevice(availableLights, { showSegments }),
+    [availableLights, showSegments]
+  );
 
   // One-time migration of the old inclusion list (`lightsSelection`) into the
   // exclusion list. Devices the user had not selected stay hidden; anything
@@ -1061,7 +1078,7 @@ function LightsPage({
   // Filter by search only; the status/favorites filters were removed to keep
   // the page calm. Favorites are still pinned to the top via the sorter.
   const filteredLights = useMemo(() => {
-    const base = availableLights;
+    const base = visibleLights;
     if (!searchTerm.trim()) return base;
     const term = searchTerm.toLowerCase();
     return base.filter((e) => {
@@ -1069,7 +1086,7 @@ function LightsPage({
       const area = (getAreaName(e) || '').toLowerCase();
       return name.includes(term) || area.includes(term) || e.entity_id.toLowerCase().includes(term);
     });
-  }, [availableLights, searchTerm, getAreaName]);
+  }, [visibleLights, searchTerm, getAreaName]);
 
   // Sort lights
   const sortedLights = useMemo(() => {
@@ -1704,6 +1721,19 @@ function LightsPage({
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <p className="card-eyebrow">{t('lights.customize') || 'Customize lamps'}</p>
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                aria-pressed={showSegments}
+                onClick={handleToggleSegments}
+                title={t('lights.showSegments')}
+                className={`rounded-full border px-3 py-1.5 text-[10px] font-bold tracking-widest uppercase transition-colors ${
+                  showSegments
+                    ? 'border-[var(--accent-color)] bg-[var(--accent-bg)] text-[var(--accent-color)]'
+                    : 'border-[var(--glass-border)] bg-[var(--glass-bg)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {t('lights.showSegments')}
+              </button>
               <button
                 type="button"
                 onClick={selectAllDevices}

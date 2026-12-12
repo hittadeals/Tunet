@@ -76,6 +76,44 @@ describe('LightsPage rooms view', () => {
     expect(screen.queryByText('Kökslampa')).not.toBeInTheDocument();
   });
 
+  it('shows one tile per device by default and segments when enabled', () => {
+    const savePageSetting = vi.fn();
+    renderPage({
+      savePageSetting,
+      entities: {
+        ...entities,
+        'light.govee': {
+          entity_id: 'light.govee',
+          state: 'on',
+          attributes: {
+            friendly_name: 'Govee Strip',
+            device_id: 'govee-1',
+            device_name: 'Govee Strip',
+          },
+        },
+        'light.govee_segment_1': {
+          entity_id: 'light.govee_segment_1',
+          state: 'on',
+          attributes: {
+            friendly_name: 'Govee Strip Segment 1',
+            device_id: 'govee-1',
+            device_name: 'Govee Strip',
+          },
+        },
+      },
+      pageSettings: { lights: { lightsView: 'gallery', lightsSort: 'name-az' } },
+    });
+
+    expect(screen.getByText('Govee Strip')).toBeInTheDocument();
+    expect(screen.queryByText('Govee Strip Segment 1')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'lights.customize' }));
+    fireEvent.click(screen.getByRole('button', { name: 'lights.showSegments' }));
+
+    expect(screen.getAllByText('Govee Strip Segment 1').length).toBeGreaterThan(0);
+    expect(savePageSetting).toHaveBeenCalledWith('lights', 'lightsShowSegments', true);
+  });
+
   it('includes switch entities and toggles them through the switch domain', async () => {
     const callService = vi.fn();
     renderPage({

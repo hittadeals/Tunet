@@ -49,6 +49,7 @@ describe('entityRegistryMetadata', () => {
     expect(result['media_player.kjokken1'].attributes.manufacturer).toBe('Sonos');
     expect(result['media_player.kjokken1'].attributes.model).toBe('One SL');
     expect(result['media_player.kjokken1'].attributes.device_name).toBe('Kjokken');
+    expect(result['media_player.kjokken1'].attributes.device_id).toBe('device-sonos-kitchen');
   });
 
   it('preserves existing entity attributes instead of overwriting them', () => {
