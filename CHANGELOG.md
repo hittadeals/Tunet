@@ -47,6 +47,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Fixed reverse-proxy deployments putting every client in one rate-limit bucket, and stopped the `X-Forwarded-For` warning on startup.
 - The PWA now activates a new service worker immediately, clears old caches and reloads open dashboard windows once, so a deploy is no longer stuck behind a cached shell; it also checks for updates when it regains focus.
 - The lights page opens in the room view by default, picks up lights and areas added or moved in Home Assistant without a reload, and includes new lights automatically even when a custom selection was saved.
+- Lamps whose segments arrive without a device id, or as separate devices, are now collapsed by name as well, so they still show one tile.
+- The running version in settings includes a short build fingerprint, so a stale deploy or PWA cache is easy to tell apart from the current build.
 
 ## [1.23.0]
 

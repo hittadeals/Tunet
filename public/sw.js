@@ -2,7 +2,7 @@
 // Online launches always get the newest shell, so a deploy is visible
 // immediately instead of after an extra app restart.
 
-const CACHE_NAME = 'tunet-pwa-v10';
+const CACHE_NAME = 'tunet-pwa-v11';
 // Artwork changes rarely and is expensive to re-download, so it lives in its
 // own cache that survives app updates. A bounded cache keeps storage in check.
 const ART_CACHE_NAME = 'tunet-device-art-v1';

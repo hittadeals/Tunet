@@ -56,6 +56,21 @@ const resolveAppVersion = () => {
   }
 };
 
+/**
+ * Short fingerprint of the frontend bundle that this server actually serves.
+ * Two deploys with the same package version can still run different builds;
+ * the hash lets the settings screen show which one is live.
+ */
+const resolveFrontendBuild = (distPath) => {
+  try {
+    const html = readFileSync(join(distPath, 'index.html'), 'utf8');
+    const match = html.match(/assets\/index-([A-Za-z0-9_-]+)\.js/);
+    return match?.[1] || null;
+  } catch {
+    return null;
+  }
+};
+
 export const createApp = ({
   appVersion = resolveAppVersion(),
   distPath = join(__dirname, '..', 'dist'),
@@ -63,6 +78,7 @@ export const createApp = ({
 } = {}) => {
   const app = express();
   const homeAssistantAuth = createHomeAssistantAuthMiddleware();
+  const frontendBuild = resolveFrontendBuild(distPath);
   const inlineScriptHashes = getInlineScriptHashes(join(distPath, 'index.html'));
   const scriptSrc = ["'self'", ...inlineScriptHashes].join(' ');
   app.set('trust proxy', resolveTrustProxySetting());
@@ -152,7 +168,7 @@ export const createApp = ({
 
   // Health check
   app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok', version: appVersion });
+    res.json({ status: 'ok', version: appVersion, build: frontendBuild });
   });
 
   // Browser error reports (best effort, no auth; rate limited above).

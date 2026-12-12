@@ -40,6 +40,32 @@ describe('light device grouping', () => {
     ]);
   });
 
+  it('collapses segment entities that have no device id', () => {
+    const lights = [
+      light('light.govee_strip', 'Govee Strip'),
+      ...Array.from({ length: 10 }, (_, index) =>
+        light(
+          `light.govee_strip_segment_${index + 1}`,
+          `Govee Strip Segment ${index + 1}`
+        )
+      ),
+    ];
+
+    expect(collapseLightsByDevice(lights).map((entity) => entity.entity_id)).toEqual([
+      'light.govee_strip',
+    ]);
+  });
+
+  it('collapses segments that each expose their own device', () => {
+    const lights = Array.from({ length: 6 }, (_, index) =>
+      light(`light.sofa_seg_${index + 1}`, `Sofa Strip Zone ${index + 1}`, {
+        device_id: `sofa-${index + 1}`,
+      })
+    );
+
+    expect(collapseLightsByDevice(lights)).toHaveLength(1);
+  });
+
   it('returns every entity when segments are requested', () => {
     const lights = [
       light('light.govee_strip', 'Govee Strip', { device_id: 'govee-1' }),

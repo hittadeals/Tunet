@@ -115,6 +115,7 @@ export default function ConfigModal({
   profiles,
 }) {
   const [runningVersion, setRunningVersion] = useState(SETTINGS_STATIC_VERSION);
+  const [runningBuild, setRunningBuild] = useState('');
   const [installingIds, setInstallingIds] = useState({});
   const [expandedNotes, setExpandedNotes] = useState({});
   const [failedImageMap, setFailedImageMap] = useState({});
@@ -189,9 +190,13 @@ export default function ConfigModal({
               ? data.version
               : SETTINGS_STATIC_VERSION
           );
+          setRunningBuild(typeof data?.build === 'string' ? data.build : '');
         }
       } catch {
-        if (!cancelled) setRunningVersion(SETTINGS_STATIC_VERSION);
+        if (!cancelled) {
+          setRunningVersion(SETTINGS_STATIC_VERSION);
+          setRunningBuild('');
+        }
       }
     };
 
@@ -361,7 +366,10 @@ export default function ConfigModal({
     <div className="animate-in fade-in slide-in-from-right-4 space-y-6 font-sans duration-300">
       <div className="rounded-xl border border-[var(--glass-border)] bg-[var(--glass-bg)] px-3 py-2 text-[11px] font-bold tracking-widest text-[var(--text-secondary)] uppercase">
         {t('system.runningVersion')}:{' '}
-        <span className="text-[var(--text-primary)]">{runningVersion}</span>
+        <span className="text-[var(--text-primary)]">
+          {runningVersion}
+          {runningBuild ? ` · ${runningBuild}` : ''}
+        </span>
       </div>
 
       {/* Auth Method Toggle */}
