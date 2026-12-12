@@ -43,6 +43,8 @@ function createWorker(shell = SHELL_HTML) {
     delete: async (name) => stores.delete(name),
   };
 
+  let offline = false;
+
   const sandbox = {
     caches,
     console,
@@ -52,6 +54,7 @@ function createWorker(shell = SHELL_HTML) {
     clients: { claim: () => {} },
     addEventListener: (type, handler) => listeners.set(type, handler),
     fetch: async (input) => {
+      if (offline) throw new Error('offline');
       const url = input.url ?? String(input);
       fetched.push(url);
       return new FakeResponse(url.includes('index.html') ? shell : `body:${url}`);
@@ -62,7 +65,15 @@ function createWorker(shell = SHELL_HTML) {
   vm.createContext(sandbox);
   vm.runInContext(SW_SOURCE, sandbox);
 
-  return { listeners, stores, fetched, shellStore: () => stores.get(CACHE_NAME) };
+  return {
+    listeners,
+    stores,
+    fetched,
+    shellStore: () => stores.get(CACHE_NAME),
+    setOffline: (value) => {
+      offline = value;
+    },
+  };
 }
 
 function dispatch(worker, type, event = {}) {
@@ -90,7 +101,7 @@ describe('service worker', () => {
     expect(store.has('./assets/index.css')).toBe(true);
   });
 
-  it('serves navigations from cache and refreshes the shell in the background', async () => {
+  it('serves navigations network-first and caches the fresh shell', async () => {
     const worker = createWorker();
     await dispatch(worker, 'install').done;
 
@@ -99,8 +110,23 @@ describe('service worker', () => {
     });
     await done;
 
-    expect(await (await respondWithCalls[0]).text()).toBe(SHELL_HTML);
+    expect(await (await respondWithCalls[0]).text()).toBe(`body:${ORIGIN}/page/home`);
     expect(worker.fetched).toContain(`${ORIGIN}/page/home`);
+    expect(await worker.shellStore().get('./index.html').text()).toBe(
+      `body:${ORIGIN}/page/home`
+    );
+  });
+
+  it('falls back to the cached shell when navigation is offline', async () => {
+    const worker = createWorker();
+    await dispatch(worker, 'install').done;
+    worker.setOffline(true);
+
+    const { respondWithCalls } = dispatch(worker, 'fetch', {
+      request: { method: 'GET', url: `${ORIGIN}/page/home`, mode: 'navigate' },
+    });
+
+    expect(await (await respondWithCalls[0]).text()).toBe(SHELL_HTML);
   });
 
   it('caches assets on first request and serves them cache-first', async () => {

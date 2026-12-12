@@ -1,7 +1,8 @@
-// PWA service worker: stale-while-revalidate shell + cache-first build assets.
-// The cached shell shows instantly on launch; updates land on the next launch.
+// PWA service worker: network-first shell + cache-first build assets.
+// Online launches always get the newest shell, so a deploy is visible
+// immediately instead of after an extra app restart.
 
-const CACHE_NAME = 'tunet-pwa-v8';
+const CACHE_NAME = 'tunet-pwa-v9';
 // Artwork changes rarely and is expensive to re-download, so it lives in its
 // own cache that survives app updates. A bounded cache keeps storage in check.
 const ART_CACHE_NAME = 'tunet-device-art-v1';
@@ -109,39 +110,36 @@ function offlineResponse() {
   });
 }
 
-async function staleWhileRevalidate(event) {
+async function networkFirstNavigation(event) {
   const cache = await caches.open(CACHE_NAME);
-  const cached = await cache.match(SHELL_URL);
   const networkResponse = () =>
     event.preloadResponse
       ? event.preloadResponse.then((response) => response || fetch(event.request))
       : fetch(event.request);
 
-  if (cached) {
-    // Answer immediately from the cache and refresh the shell in the
-    // background. Only touch the assets when the shell actually changed, so a
-    // normal launch does not re-download the whole build.
-    event.waitUntil(
-      (async () => {
-        const cachedHtml = await cached.clone().text();
-        const response = await networkResponse();
-        if (!response.ok) return;
-        const html = await response.clone().text();
-        await cache.put(SHELL_URL, response);
-        if (html !== cachedHtml) await cacheShellAssets(cache, html);
-      })().catch(() => {})
-    );
-    return cached;
-  }
-
-  // Nothing cached yet: either the network answers, or we show a small
-  // offline page instead of the browser's error page.
   try {
     const response = await networkResponse();
-    if (response.ok) cache.put(SHELL_URL, response.clone());
-    return response;
+    if (response && response.ok) {
+      // Store the fresh shell before returning it, then fetch any new hashed
+      // assets in the background. Only fetch assets when the shell changed, so
+      // a normal launch does not re-download the whole build.
+      const cached = await cache.match(SHELL_URL);
+      const cachedHtml = cached ? await cached.clone().text() : null;
+      const html = await response.clone().text();
+      await cache.put(SHELL_URL, response.clone());
+      if (html !== cachedHtml) {
+        event.waitUntil(cacheShellAssets(cache, html).catch(() => {}));
+      }
+      return response;
+    }
+
+    // Server returned an error page: prefer the last working shell.
+    const cached = await cache.match(SHELL_URL);
+    return cached || response;
   } catch {
-    return offlineResponse();
+    // Offline: fall back to the cached shell, then to a small offline page.
+    const cached = await cache.match(SHELL_URL);
+    return cached || offlineResponse();
   }
 }
 
@@ -215,7 +213,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
-    event.respondWith(staleWhileRevalidate(event));
+    event.respondWith(networkFirstNavigation(event));
     return;
   }
 

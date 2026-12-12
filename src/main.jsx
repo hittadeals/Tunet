@@ -115,7 +115,7 @@ let updateRequested = false;
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker
-      .register('./sw.js')
+      .register('./sw.js', { updateViaCache: 'none' })
       .then((registration) => {
         // Ask the user before switching to a new build, so the running
         // dashboard is never replaced mid-session.
@@ -131,6 +131,14 @@ if ('serviceWorker' in navigator) {
               showUpdateToast(installing);
             }
           });
+        });
+
+        // Browsers only check for a new worker on navigation. A wall tablet or
+        // installed PWA can stay open for days, so check when it regains focus.
+        const checkForUpdate = () => registration.update().catch(() => {});
+        window.addEventListener('focus', checkForUpdate);
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') checkForUpdate();
         });
       })
       .catch(() => {});
