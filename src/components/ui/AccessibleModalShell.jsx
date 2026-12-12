@@ -110,7 +110,11 @@ export default function AccessibleModalShell({
   const resolvedOverlayStyle = normalizeModalOverlayStyle(overlayStyle);
 
   return (
-    <div className={overlayClassName} style={resolvedOverlayStyle} onClick={onClose}>
+    <div
+      className={`${overlayClassName || ''} modal-overlay-safe`}
+      style={resolvedOverlayStyle}
+      onClick={onClose}
+    >
       <div
         ref={panelRef}
         role="dialog"

@@ -462,6 +462,7 @@
 
   .tunet-sidebar__header {
     min-height: 66px;
+    padding-top: max(0.25rem, env(safe-area-inset-top, 0px));
     padding-right: max(18px, env(safe-area-inset-right));
     padding-left: max(18px, env(safe-area-inset-left));
   }

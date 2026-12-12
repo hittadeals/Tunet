@@ -112,7 +112,9 @@ ErrorBoundary.propTypes = {
 // Register service worker for PWA installability. New workers skip waiting
 // (see public/sw.js), so when one takes control we reload once to make sure
 // the running page and the cached shell come from the same build.
-if ('serviceWorker' in navigator) {
+// Service workers only belong in the production build. In dev they cache
+// modules and reload the Vite page, which breaks HMR and E2E runs.
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
   const hadController = Boolean(navigator.serviceWorker.controller);
   let reloading = false;
 

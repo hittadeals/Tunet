@@ -69,7 +69,7 @@ function SettingsDropdown({
       {/* Dropdown Menu */}
       <div
         id="settings-dropdown-menu"
-        className={`absolute top-full right-0 z-50 mt-2 w-60 origin-top-right transform rounded-3xl border border-[var(--glass-border)] p-2.5 shadow-2xl backdrop-blur-xl transition-all duration-200 ${
+        className={`absolute top-full right-0 z-50 mt-2 max-h-[min(70dvh,24rem)] w-60 origin-top-right transform overflow-y-auto overscroll-contain rounded-3xl border border-[var(--glass-border)] p-2.5 shadow-2xl backdrop-blur-xl transition-all duration-200 ${
           isOpen
             ? 'translate-y-0 scale-100 opacity-100'
             : 'pointer-events-none -translate-y-2 scale-95 opacity-0'

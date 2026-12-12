@@ -23,7 +23,10 @@ export default function ToastContainer() {
   if (!toasts.length) return null;
 
   return (
-    <div className="pointer-events-none fixed bottom-6 left-1/2 z-[9999] flex -translate-x-1/2 flex-col items-center gap-2">
+    <div
+      className="pointer-events-none fixed left-1/2 z-[9999] flex -translate-x-1/2 flex-col items-center gap-2"
+      style={{ bottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}
+    >
       {toasts.map((toast) => {
         const style = TYPE_STYLES[toast.type] || TYPE_STYLES.error;
         return (

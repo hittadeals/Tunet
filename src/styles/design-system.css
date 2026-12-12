@@ -266,11 +266,16 @@
 /* Compact bar that replaces the large hero header once the page is scrolled. */
 .compact-header {
   position: fixed;
-  top: 0.5rem;
+  top: calc(0.5rem + env(safe-area-inset-top, 0px));
   left: 50%;
   z-index: 35;
   display: flex;
-  width: min(calc(100% - 1.5rem), 1600px);
+  width: min(
+    calc(
+      100% - 1.5rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)
+    ),
+    1600px
+  );
   transform: translate(-50%, -0.5rem);
   align-items: center;
   gap: 0.75rem;

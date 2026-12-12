@@ -295,6 +295,9 @@ export default function DashboardLayout(props) {
         /** @type {any} */ ({
           backgroundColor: 'var(--bg-primary)',
           color: 'var(--text-primary)',
+          // Dynamic viewport height avoids the jump when mobile browser chrome
+          // collapses; min-h-screen stays as the fallback.
+          minHeight: '100dvh',
           // Height of the fixed page bar, reserved by #main-content below.
           '--bottom-nav-height': '3.875rem',
           '--font-sans': resolvedAppFontFamily,

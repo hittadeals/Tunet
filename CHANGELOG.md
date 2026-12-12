@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Cards can now be duplicated from edit mode; the copy keeps the configuration and points at the same entity.
 - The lights page includes `switch` entities alongside lights and virtual switches, and controls them through the switch domain.
 - Lamps that expose each segment as its own entity (Govee, Hue, …) now show one tile per device by default; a Show segments toggle in the customize drawer shows them all.
+- Mobile/PWA safe-area insets keep the header, settings gear, sidebars, modals and toasts clear of the notch and home indicator; the dashboard uses dynamic viewport height, the settings menu scrolls on short screens, and iOS no longer zooms focused inputs.
 - Home Assistant persistent notifications are now shown as toasts instead of being invisible.
 - A visible focus ring on every control, keyboard activation for the calendar, room and person cards, and real listbox keyboard navigation in the dropdowns.
 - Skeleton placeholders replace the plain "LOADING" text in the calendar and todo cards.

@@ -80,3 +80,32 @@ html.custom-bg-active body::before {
     scrollbar-width: none; /* Firefox */
   }
 }
+
+/* Mobile safe areas ------------------------------------------------------- */
+/* viewport-fit=cover + black-translucent status bar means the page starts
+   behind the notch on iOS. Reserve the top inset so the header and settings
+   gear stay visible and tappable. */
+@media (max-width: 767px) {
+  #main-content {
+    padding-top: calc(1rem + env(safe-area-inset-top, 0px));
+    padding-left: max(0.5rem, env(safe-area-inset-left, 0px));
+    padding-right: max(0.5rem, env(safe-area-inset-right, 0px));
+  }
+
+  /* iOS zooms the whole page when a focused field is below 16px. */
+  input:not([type='range']):not([type='checkbox']):not([type='radio']):not([type='color']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Shared modal overlays: keep dialogs clear of the notch and home indicator. */
+@media (max-width: 767px) {
+  .modal-overlay-safe {
+    padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+    padding-left: max(0.5rem, env(safe-area-inset-left, 0px));
+    padding-right: max(0.5rem, env(safe-area-inset-right, 0px));
+  }
+}

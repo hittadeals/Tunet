@@ -170,7 +170,12 @@ export default function Header({
         >
           {/* Left: Title */}
           {headerSettings.showTitle && (
-            <h1 className="leading-none whitespace-nowrap select-none" style={titleStyle}>
+            <h1
+              className={`leading-none whitespace-nowrap select-none ${
+                isMobile ? 'max-w-[calc(100%_-_3.25rem)] truncate' : ''
+              }`}
+              style={titleStyle}
+            >
               {headerTitle || 'Tunet'}
             </h1>
           )}
@@ -251,7 +256,12 @@ export default function Header({
           }`}
         >
           {headerSettings.showTitle && (
-            <h1 className="leading-none select-none" style={titleStyle}>
+            <h1
+              className={`leading-none select-none ${
+                isMobile ? 'max-w-[calc(100%_-_3.25rem)] truncate' : ''
+              }`}
+              style={titleStyle}
+            >
               {headerTitle || 'Tunet'}
             </h1>
           )}
