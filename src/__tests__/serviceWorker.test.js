@@ -87,7 +87,13 @@ function dispatch(worker, type, event = {}) {
     respondWith: (response) => respondWithCalls.push(response),
   });
 
-  return { respondWithCalls, done: Promise.all(pending) };
+  // waitUntil can be called after an await inside the handler, so collect the
+  // pending promises on the next macrotask instead of synchronously.
+  const done = new Promise((resolve, reject) => {
+    setTimeout(() => Promise.all(pending).then(resolve, reject), 0);
+  });
+
+  return { respondWithCalls, done };
 }
 
 describe('service worker', () => {
@@ -101,16 +107,18 @@ describe('service worker', () => {
     expect(store.has('./assets/index.css')).toBe(true);
   });
 
-  it('serves navigations network-first and caches the fresh shell', async () => {
+  it('serves the cached shell immediately and refreshes it in the background', async () => {
     const worker = createWorker();
     await dispatch(worker, 'install').done;
 
     const { respondWithCalls, done } = dispatch(worker, 'fetch', {
       request: { method: 'GET', url: `${ORIGIN}/page/home`, mode: 'navigate' },
     });
+
+    // The response resolves without waiting for the network round trip.
+    expect(await (await respondWithCalls[0]).text()).toBe(SHELL_HTML);
     await done;
 
-    expect(await (await respondWithCalls[0]).text()).toBe(`body:${ORIGIN}/page/home`);
     expect(worker.fetched).toContain(`${ORIGIN}/page/home`);
     expect(await worker.shellStore().get('./index.html').text()).toBe(
       `body:${ORIGIN}/page/home`

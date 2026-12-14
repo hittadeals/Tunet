@@ -1,6 +1,7 @@
-// PWA service worker: network-first shell + cache-first build assets.
-// Online launches always get the newest shell, so a deploy is visible
-// immediately instead of after an extra app restart.
+// PWA service worker: cache-first shell (refreshed in the background) +
+// cache-first build assets. The cache name is stamped with the build id, so a
+// cached shell is always the current build and launches do not wait for the
+// network.
 
 const CACHE_NAME = 'tunet-pwa-v11';
 // Artwork changes rarely and is expensive to re-download, so it lives in its
@@ -112,35 +113,39 @@ function offlineResponse() {
 
 async function networkFirstNavigation(event) {
   const cache = await caches.open(CACHE_NAME);
+  const cached = await cache.match(SHELL_URL);
   const networkResponse = () =>
     event.preloadResponse
       ? event.preloadResponse.then((response) => response || fetch(event.request))
       : fetch(event.request);
 
-  try {
-    const response = await networkResponse();
-    if (response && response.ok) {
-      // Store the fresh shell before returning it, then fetch any new hashed
-      // assets in the background. Only fetch assets when the shell changed, so
-      // a normal launch does not re-download the whole build.
-      const cached = await cache.match(SHELL_URL);
-      const cachedHtml = cached ? await cached.clone().text() : null;
+  // Fetch the fresh shell and warm any new hashed assets. The cache name is
+  // stamped per build, so a cached shell always belongs to the current build.
+  const refresh = async () => {
+    try {
+      const response = await networkResponse();
+      if (!response || !response.ok) return null;
       const html = await response.clone().text();
+      const cachedHtml = cached ? await cached.clone().text() : null;
       await cache.put(SHELL_URL, response.clone());
-      if (html !== cachedHtml) {
-        event.waitUntil(cacheShellAssets(cache, html).catch(() => {}));
-      }
+      if (html !== cachedHtml) await cacheShellAssets(cache, html).catch(() => {});
       return response;
+    } catch {
+      return null;
     }
+  };
 
-    // Server returned an error page: prefer the last working shell.
-    const cached = await cache.match(SHELL_URL);
-    return cached || response;
-  } catch {
-    // Offline: fall back to the cached shell, then to a small offline page.
-    const cached = await cache.match(SHELL_URL);
-    return cached || offlineResponse();
+  if (cached) {
+    // Show the shell straight away. iOS Safari has no navigation preload and a
+    // cold network round trip costs the user a visible second before the app
+    // even starts booting.
+    event.waitUntil(refresh());
+    return cached;
   }
+
+  const response = await refresh();
+  if (response) return response;
+  return offlineResponse();
 }
 
 async function cacheFirst(request, cacheName = CACHE_NAME) {
