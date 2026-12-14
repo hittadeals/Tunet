@@ -1,6 +1,9 @@
 ﻿import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
-import { Check, Home, LogOut, Moon, Shield, ShieldAlert, Sun, Unlock } from '../../icons';
+import { Check, Home, LogOut, Moon, Settings, Shield, ShieldAlert, Sun, Unlock, X } from '../../icons';
+import { getAreas } from '../../services/haClient';
+import { appendCameraCacheBust } from '../../components/camera/CameraFeed';
+import CameraModal from '../../modals/CameraModal';
 import {
   ALARM_ACTIONS,
   DISARM_ACTION,
@@ -19,6 +22,21 @@ const ACTION_ICONS = {
   arm_custom_bypass: Shield,
   disarm: Unlock,
 };
+
+const SENSOR_DEVICE_CLASSES = [
+  'door',
+  'window',
+  'garage_door',
+  'opening',
+  'motion',
+  'occupancy',
+  'smoke',
+  'moisture',
+  'safety',
+  'tamper',
+];
+
+const CAMERA_INTERVAL_DEFAULT = 10;
 
 const STATE_KEYS = {
   disarmed: 'alarm.state.disarmed',
@@ -44,9 +62,12 @@ const formatTimestamp = (value) => {
  */
 function AlarmPage({
   entities = {},
+  conn,
   callService,
+  getEntityImageUrl,
   pageSettings,
   pageId,
+  savePageSetting,
   t = (key) => key,
 }) {
   const panelIds = useMemo(
@@ -64,6 +85,10 @@ function AlarmPage({
   const [error, setError] = useState('');
   const [now, setNow] = useState(() => Date.now());
   const delayStartRef = useRef(0);
+  const [areas, setAreas] = useState([]);
+  const [openCameraId, setOpenCameraId] = useState(null);
+  const [imageTick, setImageTick] = useState(() => Date.now());
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const state = entity?.state || '';
   const attributes = entity?.attributes || {};
@@ -84,6 +109,97 @@ function AlarmPage({
       : 0;
 
   const actions = useMemo(() => (entity ? getSupportedActions(entity) : []), [entity]);
+
+  useEffect(() => {
+    if (!conn) return undefined;
+    let cancelled = false;
+    getAreas(conn)
+      .then((result) => {
+        if (!cancelled) setAreas(Array.isArray(result) ? result : []);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [conn]);
+
+  const areaNames = useMemo(() => {
+    const map = new Map();
+    areas.forEach((area) => map.set(area.area_id, area.name || area.area_id));
+    return map;
+  }, [areas]);
+
+  const sensorSelection = pageSettings?.[pageId]?.alarmSensors;
+  const cameraSelection = pageSettings?.[pageId]?.alarmCameras;
+  const cameraInterval =
+    Number(pageSettings?.[pageId]?.alarmCameraInterval) || CAMERA_INTERVAL_DEFAULT;
+
+  const allSensors = useMemo(
+    () =>
+      Object.values(entities || {})
+        .filter((item) => String(item?.entity_id || '').startsWith('binary_sensor.'))
+        .filter((item) =>
+          SENSOR_DEVICE_CLASSES.includes(String(item?.attributes?.device_class || ''))
+        ),
+    [entities]
+  );
+
+  const sensors = useMemo(() => {
+    const selected = Array.isArray(sensorSelection) ? new Set(sensorSelection) : null;
+    const list = selected ? allSensors.filter((item) => selected.has(item.entity_id)) : allSensors;
+    const rank = (item) => {
+      const state = String(item.state || '');
+      if (state === 'on') return 0;
+      if (state === 'unavailable' || state === 'unknown') return 1;
+      return 2;
+    };
+    return [...list].sort((a, b) => {
+      const diff = rank(a) - rank(b);
+      if (diff !== 0) return diff;
+      const aName = a.attributes?.friendly_name || a.entity_id;
+      const bName = b.attributes?.friendly_name || b.entity_id;
+      return aName.localeCompare(bName);
+    });
+  }, [allSensors, sensorSelection]);
+
+  const allCameras = useMemo(
+    () =>
+      Object.values(entities || {})
+        .filter((item) => String(item?.entity_id || '').startsWith('camera.'))
+        .sort((a, b) =>
+          String(a.attributes?.friendly_name || a.entity_id).localeCompare(
+            String(b.attributes?.friendly_name || b.entity_id)
+          )
+        ),
+    [entities]
+  );
+
+  const cameras = useMemo(() => {
+    const selected = Array.isArray(cameraSelection) ? new Set(cameraSelection) : null;
+    return selected ? allCameras.filter((item) => selected.has(item.entity_id)) : allCameras;
+  }, [allCameras, cameraSelection]);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (globalThis.document?.visibilityState === 'hidden') return;
+      setImageTick(Date.now());
+    }, Math.max(3, cameraInterval) * 1000);
+    return () => clearInterval(timer);
+  }, [cameraInterval]);
+
+  const openSensors = attributes.open_sensors || {};
+  const bypassedSensors = attributes.bypassed_sensors || [];
+
+  const toggleSelection = (key, entityId) => {
+    const current = pageSettings?.[pageId]?.[key];
+    const base = Array.isArray(current)
+      ? current
+      : (key === 'alarmSensors' ? allSensors : allCameras).map((item) => item.entity_id);
+    const next = base.includes(entityId)
+      ? base.filter((id) => id !== entityId)
+      : [...base, entityId];
+    savePageSetting?.(pageId, key, next);
+  };
 
   const runAction = useCallback(
     async (actionKey, codeValue, force = false) => {
@@ -136,6 +252,17 @@ function AlarmPage({
     <div className="animate-in fade-in zoom-in px-4 pb-8 duration-500">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
         <h2 className="page-title truncate">{t('alarm.pageTitle') || 'Alarm'}</h2>
+        {entity && (
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            aria-label={t('alarm.customize') || 'Customize'}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-bg)] px-3 text-[11px] font-bold tracking-widest text-[var(--text-secondary)] uppercase"
+          >
+            <Settings className="h-3.5 w-3.5" />
+            {t('alarm.customize') || 'Customize'}
+          </button>
+        )}
       </div>
 
       {!entity ? (
@@ -235,6 +362,103 @@ function AlarmPage({
             </p>
           )}
 
+          <section className="space-y-2">
+            <h3 className="text-[10px] font-bold tracking-[0.2em] text-[var(--text-muted)] uppercase">
+              {t('alarm.sensors') || 'Sensors'}
+            </h3>
+            {sensors.length === 0 ? (
+              <p className="text-xs text-[var(--text-muted)]">{t('alarm.noSensors') || 'No sensors selected'}</p>
+            ) : (
+              <ul className="space-y-1">
+                {sensors.map((item) => {
+                  const sensorState = String(item.state || '');
+                  const unavailable = sensorState === 'unavailable' || sensorState === 'unknown';
+                  const isOpen = sensorState === 'on';
+                  const areaName = areaNames.get(item.attributes?.area_id);
+                  return (
+                    <li
+                      key={item.entity_id}
+                      data-testid={`alarm-sensor-${item.entity_id}`}
+                      className="flex items-center gap-2 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-bg)] px-3 py-2"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="h-2 w-2 shrink-0 rounded-full"
+                        style={{
+                          backgroundColor: unavailable
+                            ? 'var(--status-warning-fg)'
+                            : isOpen
+                              ? 'var(--status-error-fg)'
+                              : 'var(--status-success-fg, #34d399)',
+                        }}
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-xs font-semibold text-[var(--text-primary)]">
+                          {item.attributes?.friendly_name || item.entity_id}
+                        </span>
+                        <span className="block truncate text-[10px] text-[var(--text-muted)]">
+                          {[areaName, unavailable ? t('alarm.sensorUnavailable') || 'Unavailable' : sensorState]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
+                      </span>
+                      {openSensors[item.entity_id] && (
+                        <span className="shrink-0 rounded-full bg-[var(--status-error-bg)] px-2 py-0.5 text-[9px] font-bold tracking-widest text-[var(--status-error-fg)] uppercase">
+                          {t('alarm.sensorBlocking') || 'Blocking'}
+                        </span>
+                      )}
+                      {bypassedSensors.includes(item.entity_id) && (
+                        <span className="shrink-0 rounded-full bg-[var(--glass-bg)] px-2 py-0.5 text-[9px] font-bold tracking-widest text-[var(--text-muted)] uppercase">
+                          {t('alarm.sensorBypassed') || 'Bypassed'}
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
+          <section className="space-y-2">
+            <h3 className="text-[10px] font-bold tracking-[0.2em] text-[var(--text-muted)] uppercase">
+              {t('alarm.cameras') || 'Cameras'}
+            </h3>
+            {cameras.length === 0 ? (
+              <p className="text-xs text-[var(--text-muted)]">{t('alarm.noCameras') || 'No cameras selected'}</p>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {cameras.map((camera) => {
+                  const picture = camera.attributes?.entity_picture;
+                  const name = camera.attributes?.friendly_name || camera.entity_id;
+                  return (
+                    <button
+                      key={camera.entity_id}
+                      type="button"
+                      data-testid={`alarm-camera-${camera.entity_id}`}
+                      onClick={() => setOpenCameraId(camera.entity_id)}
+                      className="relative flex aspect-video items-center justify-center overflow-hidden rounded-2xl border border-[var(--glass-border)] bg-[var(--card-bg)]"
+                    >
+                      {picture ? (
+                        <img
+                          src={appendCameraCacheBust(getEntityImageUrl?.(picture) || picture, imageTick)}
+                          alt={name}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <span className="px-3 text-center text-[10px] font-bold tracking-widest text-[var(--text-muted)] uppercase">
+                          {t('alarm.cameraNoImage') || 'No image'}
+                        </span>
+                      )}
+                      <span className="absolute bottom-0 left-0 right-0 truncate bg-black/45 px-2 py-1 text-left text-[10px] font-semibold text-white">
+                        {name}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
           {failedAction && (
             <div className="popup-surface space-y-2 rounded-2xl p-3 text-xs text-[var(--text-secondary)]">
               <p className="font-semibold">{t('alarm.blockedBy') || 'Blocked by'}</p>
@@ -257,6 +481,120 @@ function AlarmPage({
               )}
             </div>
           )}
+        </div>
+      )}
+
+      <CameraModal
+        show={Boolean(openCameraId)}
+        onClose={() => setOpenCameraId(null)}
+        entityId={openCameraId || ''}
+        entity={openCameraId ? entities[openCameraId] : null}
+        conn={conn}
+        getEntityImageUrl={getEntityImageUrl}
+        settings={{}}
+        t={t}
+      />
+
+      {settingsOpen && (
+        <div className="fixed inset-x-0 top-0 z-[90] flex h-[100dvh] max-h-[100dvh] justify-end">
+          <div
+            className="absolute inset-0 bg-black/55 backdrop-blur-sm"
+            onClick={() => setSettingsOpen(false)}
+            aria-hidden="true"
+          />
+          <div
+            className="popup-anim custom-scrollbar relative z-10 h-full w-full max-w-md overflow-y-auto overscroll-contain border-l border-[var(--glass-border)] bg-[var(--modal-bg)] px-4 pt-4 shadow-2xl"
+            style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom, 0px))' }}
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('alarm.customize') || 'Customize'}
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <p className="card-eyebrow">{t('alarm.customize') || 'Customize'}</p>
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(false)}
+                aria-label={t('common.close') || 'Close'}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--glass-bg)] text-[var(--text-secondary)]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            {panelIds.length > 1 && (
+              <div className="mb-4">
+                <p className="mb-1 text-[10px] font-bold tracking-widest text-[var(--text-muted)] uppercase">
+                  {t('alarm.panel') || 'Alarm panel'}
+                </p>
+                <select
+                  aria-label={t('alarm.panel') || 'Alarm panel'}
+                  value={entityId || ''}
+                  onChange={(event) => savePageSetting?.(pageId, 'alarmEntity', event.target.value)}
+                  className="w-full rounded-xl border border-[var(--glass-border)] bg-[var(--glass-bg)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                >
+                  {panelIds.map((id) => (
+                    <option key={id} value={id}>
+                      {entities[id]?.attributes?.friendly_name || id}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div className="mb-4">
+              <p className="mb-1 text-[10px] font-bold tracking-widest text-[var(--text-muted)] uppercase">
+                {t('alarm.cameraInterval') || 'Snapshot interval (s)'}
+              </p>
+              <input
+                type="number"
+                min="3"
+                aria-label={t('alarm.cameraInterval') || 'Snapshot interval'}
+                value={cameraInterval}
+                onChange={(event) =>
+                  savePageSetting?.(pageId, 'alarmCameraInterval', Number(event.target.value) || 10)
+                }
+                className="w-full rounded-xl border border-[var(--glass-border)] bg-[var(--glass-bg)] px-3 py-2 text-sm text-[var(--text-primary)]"
+              />
+            </div>
+
+            <p className="mb-1 text-[10px] font-bold tracking-widest text-[var(--text-muted)] uppercase">
+              {t('alarm.sensors') || 'Sensors'}
+            </p>
+            <div className="mb-4 space-y-1">
+              {allSensors.map((item) => {
+                const checked = !Array.isArray(sensorSelection) || sensorSelection.includes(item.entity_id);
+                return (
+                  <label key={item.entity_id} className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleSelection('alarmSensors', item.entity_id)}
+                    />
+                    {item.attributes?.friendly_name || item.entity_id}
+                  </label>
+                );
+              })}
+            </div>
+
+            <p className="mb-1 text-[10px] font-bold tracking-widest text-[var(--text-muted)] uppercase">
+              {t('alarm.cameras') || 'Cameras'}
+            </p>
+            <div className="space-y-1">
+              {allCameras.map((item) => {
+                const checked = !Array.isArray(cameraSelection) || cameraSelection.includes(item.entity_id);
+                return (
+                  <label key={item.entity_id} className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleSelection('alarmCameras', item.entity_id)}
+                    />
+                    {item.attributes?.friendly_name || item.entity_id}
+                  </label>
+                );
+              })}
+            </div>
+          </div>
         </div>
       )}
     </div>
