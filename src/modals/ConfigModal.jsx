@@ -5,6 +5,7 @@ import M3Slider from '../components/ui/M3Slider';
 import AccessibleModalShell from '../components/ui/AccessibleModalShell';
 import { GRADIENT_PRESETS } from '../contexts/ConfigContext';
 import { getAppLocale } from '../utils/appLocale';
+import { getLoadedBundleHash } from '../utils/buildInfo';
 import { hasOAuthTokens } from '../services/oauthStorage';
 import {
   getEffectiveGridColumnsForWidth,
@@ -48,7 +49,6 @@ import {
 } from '../icons';
 
 const SETTINGS_STATIC_VERSION = __APP_VERSION__;
-
 /** @param {any} props */
 export default function ConfigModal({
   open,
@@ -116,6 +116,7 @@ export default function ConfigModal({
 }) {
   const [runningVersion, setRunningVersion] = useState(SETTINGS_STATIC_VERSION);
   const [runningBuild, setRunningBuild] = useState('');
+  const [loadedBuild] = useState(() => getLoadedBundleHash());
   const [installingIds, setInstallingIds] = useState({});
   const [expandedNotes, setExpandedNotes] = useState({});
   const [failedImageMap, setFailedImageMap] = useState({});
@@ -368,8 +369,16 @@ export default function ConfigModal({
         {t('system.runningVersion')}:{' '}
         <span className="text-[var(--text-primary)]">
           {runningVersion}
-          {runningBuild ? ` · ${runningBuild}` : ''}
+          {loadedBuild ? ` · ${loadedBuild}` : runningBuild ? ` · ${runningBuild}` : ''}
         </span>
+        {runningBuild && loadedBuild && runningBuild !== loadedBuild && (
+          <span
+            className="ml-2 rounded bg-[var(--status-warning-bg)] px-1.5 py-0.5 text-[10px] text-[var(--status-warning-fg)]"
+            title={`${t('system.serverBuild')}: ${runningBuild}`}
+          >
+            {t('system.staleClient')}
+          </span>
+        )}
       </div>
 
       {/* Auth Method Toggle */}

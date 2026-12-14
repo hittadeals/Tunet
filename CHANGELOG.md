@@ -50,7 +50,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Lamps whose segments arrive without a device id, or as separate devices, are now collapsed by name as well, so they still show one tile.
 - Segments are now collapsed into their fixture even when Home Assistant puts the segments in a different room than the lamp itself, and names written without a space (`RGBIC Lightbar Segment1`) are recognised as segments too.
 - The running version in settings includes a short build fingerprint, so a stale deploy or PWA cache is easy to tell apart from the current build.
-
+- The service worker is stamped with each build, so an installed PWA no longer keeps running the JavaScript it cached the last time the worker file happened to change; a deploy now reaches a phone that was resumed from the background.
+- The running version in settings reports the bundle that is actually loaded and flags when it is behind the server.
 ## [1.23.0]
 
 ### Added

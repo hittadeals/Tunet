@@ -49,6 +49,30 @@ const precompress = () => ({
       join(distDir, 'precache-manifest.json'),
       JSON.stringify({ generatedAt: Date.now(), assets: precache })
     );
+
+    // Stamp the service worker with this build so every deploy produces a
+    // byte-different worker. Browsers only notice a new worker when the script
+    // changes, and an installed PWA that is resumed from the background never
+    // re-navigates: without this the phone kept running the chunks that were
+    // cached the last time the worker happened to change. A fresh cache name
+    // also drops the previous build's chunks on activate.
+    let buildId = 'dev';
+    try {
+      const html = readFileSync(join(distDir, 'index.html'), 'utf8');
+      buildId = html.match(/assets\/index-([A-Za-z0-9_-]+)\.js/)?.[1] || buildId;
+    } catch {
+      // Keep the fallback id; the worker still updates when sw.js changes.
+    }
+    const swPath = join(distDir, 'sw.js');
+    try {
+      const source = readFileSync(swPath, 'utf8');
+      writeFileSync(
+        swPath,
+        source.replace(/const CACHE_NAME = '[^']*';/, `const CACHE_NAME = 'tunet-pwa-${buildId}';`)
+      );
+    } catch {
+      // No worker in this build (e.g. library mode); nothing to stamp.
+    }
   },
 });
 

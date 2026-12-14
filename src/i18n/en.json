@@ -1398,6 +1398,10 @@
   "system.oauth.redirecting": "Redirecting to Home Assistant...",
   "system.oauth.urlRequired": "Enter your HA URL first",
   "system.runningVersion": "Running version",
+
+  "system.serverBuild": "Running bundle",
+
+  "system.staleClient": "Client is behind the server - reload to update",
   "system.save": "Save",
   "system.tabAppearance": "Appearance",
   "system.tabConnection": "Connection",

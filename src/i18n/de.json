@@ -1399,6 +1399,10 @@
   "system.oauth.redirecting": "Weiterleitung zu Home Assistant...",
   "system.oauth.urlRequired": "Zuerst HA URL eingeben",
   "system.runningVersion": "Laufende Version",
+
+  "system.serverBuild": "Geladenes Bundle",
+
+  "system.staleClient": "Client ist älter als der Server - zum Aktualisieren neu laden",
   "system.save": "Speichern",
   "system.tabAppearance": "Aussehen",
   "system.tabConnection": "Verbindung",

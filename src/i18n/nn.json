@@ -1410,6 +1410,10 @@
   "system.oauth.redirecting": "Omdirigerer til Home Assistant...",
   "system.oauth.urlRequired": "Skriv inn din HA URL først",
   "system.runningVersion": "Køyrande versjon",
+
+  "system.serverBuild": "Innlast bundle",
+
+  "system.staleClient": "Klienten ligg bak serveren - last inn på nytt for å oppdatere",
   "system.save": "Lagre",
   "system.tabAppearance": "Utsjånad",
   "system.tabConnection": "Tilkobling",

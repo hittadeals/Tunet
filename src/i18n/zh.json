@@ -1195,6 +1195,10 @@
   "system.oauth.redirecting": "正在重定向到家庭助理...",
   "system.oauth.urlRequired": "首先输入您的 HA URL",
   "system.runningVersion": "运行版本",
+
+  "system.serverBuild": "已加载包",
+
+  "system.staleClient": "客户端落后于服务器 - 重新加载以更新",
   "system.save": "保存",
   "system.tabAppearance": "外观",
   "system.tabConnection": "连接",
