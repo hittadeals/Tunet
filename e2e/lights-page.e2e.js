@@ -12,7 +12,13 @@ const seedLightsPage = () => {
   localStorage.setItem(
     'tunet_page_settings',
     JSON.stringify({
-      lights: { type: 'lights', label: 'Lights', icon: 'Lightbulb' },
+      lights: {
+        type: 'lights',
+        label: 'Lights',
+        icon: 'Lightbulb',
+        lightsView: 'gallery',
+        lightsSort: 'name-az',
+      },
     })
   );
   localStorage.setItem('tunet_card_settings', JSON.stringify({}));
@@ -38,6 +44,32 @@ test.describe('lights page', () => {
     await expect(page.locator('[data-lights-tile="input_boolean.movie_mode"]')).toBeVisible();
     await expect(page.locator('[data-lights-tile="scene.movie_night"]')).toBeVisible();
     await expect(page.locator('[data-lights-tile="scene.movie_night"]')).toContainText('Scene');
+  });
+
+  test('includes MQTT switches from zigbee2mqtt', async ({ page }) => {
+    const tile = page.locator('[data-lights-tile="switch.julgran_vardagsrum"]');
+    await expect(tile).toBeVisible();
+    await expect(tile).toContainText('Julgran Vardagsrum');
+
+    await tile.getByRole('button', { name: /Julgran Vardagsrum: On/i }).click();
+
+    await expect(tile.getByRole('button', { name: /Julgran Vardagsrum: Off/i })).toBeVisible();
+    const calls = await page.evaluate(() => window.__e2eServiceCalls || []);
+    expect(calls).toContainEqual({
+      domain: 'switch',
+      service: 'toggle',
+      service_data: { entity_id: 'switch.julgran_vardagsrum' },
+    });
+  });
+
+  test('places a switch in the room it is assigned to', async ({ page }) => {
+    await page.getByRole('button', { name: 'Room view' }).click();
+
+    const room = page.getByRole('button', { name: /^Vardagsrum/ });
+    await expect(room).toBeVisible();
+
+    await room.click();
+    await expect(page.locator('[data-lights-tile="switch.julgran_vardagsrum"]')).toBeVisible();
   });
 
   test('customize panel lets you pick icon and illustration', async ({ page }) => {

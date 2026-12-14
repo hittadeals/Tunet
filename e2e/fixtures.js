@@ -304,6 +304,62 @@ export const test = baseTest.extend({
               return;
             }
 
+            // Registries drive area names and device metadata. Without them the
+            // lights page can only fall back to "Other" for every entity.
+            if (msg.type === 'config/area_registry/list') {
+              setTimeout(() => {
+                emitMessage(this, {
+                  id: msg.id,
+                  type: 'result',
+                  success: true,
+                  result: [
+                    { area_id: 'living', name: 'Vardagsrum' },
+                    { area_id: 'kitchen', name: 'Kök' },
+                  ],
+                });
+              }, 10);
+              return;
+            }
+
+            if (msg.type === 'config/device_registry/list') {
+              setTimeout(() => {
+                emitMessage(this, {
+                  id: msg.id,
+                  type: 'result',
+                  success: true,
+                  result: [
+                    {
+                      id: 'device-julgran',
+                      name: 'Julgran',
+                      area_id: 'living',
+                      manufacturer: 'IKEA',
+                      model: 'TRADFRI control outlet',
+                    },
+                  ],
+                });
+              }, 10);
+              return;
+            }
+
+            if (msg.type === 'config/entity_registry/list') {
+              setTimeout(() => {
+                emitMessage(this, {
+                  id: msg.id,
+                  type: 'result',
+                  success: true,
+                  result: [
+                    {
+                      entity_id: 'switch.julgran_vardagsrum',
+                      device_id: 'device-julgran',
+                      area_id: null,
+                      platform: 'mqtt',
+                    },
+                  ],
+                });
+              }, 10);
+              return;
+            }
+
             if (msg.type === 'subscribe_entities') {
               setTimeout(() => {
                 emitMessage(this, {
@@ -338,6 +394,11 @@ export const test = baseTest.extend({
                         'scene.movie_night': entityUpdate('unknown', {
                           friendly_name: 'Movie Night',
                           icon: 'Sparkles',
+                        }),
+                        // zigbee2mqtt exposes plugs and relays as regular MQTT
+                        // switches, so the lights page must pick them up too.
+                        'switch.julgran_vardagsrum': entityUpdate('off', {
+                          friendly_name: 'Julgran Vardagsrum',
                         }),
                         'light.hallway': entityUpdate('on', {
                           friendly_name: 'Hallway Light',
