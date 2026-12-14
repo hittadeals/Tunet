@@ -25,6 +25,15 @@ describe('alarm panel utils', () => {
     ).toBe(false);
   });
 
+  it('disarms through the core service even on Alarmo', () => {
+    const request = buildArmRequest({
+      actionKey: 'disarm',
+      entity: { entity_id: 'alarm_control_panel.alarmo', attributes: { platform: 'alarmo' } },
+    });
+    expect(request.domain).toBe('alarm_control_panel');
+    expect(request.service).toBe('alarm_disarm');
+  });
+
   it('detects Alarmo panels', () => {
     expect(isAlarmoPanel({ attributes: { platform: 'alarmo' } })).toBe(true);
     expect(isAlarmoPanel({ attributes: { platform: 'manual' } })).toBe(false);

@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -190,7 +190,7 @@ export default function AlarmModal({
     await callAlarmService(selectedAction);
   };
 
-  const keypadDigits = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'âŒ«', '0', 'âœ“'];
+  const keypadDigits = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '✓'];
   const selectedActionMeta = actionButtons.find((action) => action.key === selectedAction) || null;
 
   return (
@@ -243,7 +243,7 @@ export default function AlarmModal({
               {name}
             </h3>
             <p className="mt-2 text-xs font-bold tracking-widest text-[var(--text-secondary)] uppercase">
-              {translate('alarm.title')} Â· {getStateLabel(state, translate)}
+              {translate('alarm.title')} · {getStateLabel(state, translate)}
             </p>
           </div>
         </div>
@@ -331,7 +331,7 @@ export default function AlarmModal({
 
             <div className="grid grid-cols-3 gap-3">
               {keypadDigits.map((digit, index) => {
-                if (digit === 'âŒ«') {
+                if (digit === '⌫') {
                   return (
                     <button
                       key={`undo-${index}`}
@@ -343,7 +343,7 @@ export default function AlarmModal({
                     </button>
                   );
                 }
-                if (digit === 'âœ“') {
+                if (digit === '✓') {
                   return (
                     <button
                       key="ok"

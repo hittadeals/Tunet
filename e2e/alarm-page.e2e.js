@@ -39,7 +39,10 @@ test.describe('alarm page', () => {
   });
 
   test('takes the start page from the page manager setting', async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('tunet_start_page', 'alarm'));
+    await page.addInitScript(() => {
+      localStorage.setItem('tunet_start_page', 'alarm');
+      localStorage.setItem('tunet_active_page', 'home');
+    });
     await page.goto('/');
     await page.reload();
     await expect(page).toHaveURL(/#\/page\/alarm/);

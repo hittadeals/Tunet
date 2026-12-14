@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { readStartPage, writeStartPage } from '../utils/startPage';
 
 /** @typedef {import('../types/dashboard').UsePageManagementDeps} UsePageManagementDeps */
 /** @typedef {import('../types/dashboard').UsePageManagementResult} UsePageManagementResult */
@@ -197,6 +198,8 @@ export function usePageManagement({
     const newSettings = { ...pageSettings };
     delete newSettings[pageId];
     persistPageSettings(newSettings);
+
+    if (readStartPage() === pageId) writeStartPage('');
 
     if (activePage === pageId) setActivePage('home');
     setEditingPage(null);

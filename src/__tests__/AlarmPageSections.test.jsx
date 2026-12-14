@@ -101,6 +101,29 @@ describe('AlarmPage sensors and cameras', () => {
     expect(screen.getByRole('dialog')).toHaveAttribute('aria-label', 'camera.entrance');
   });
 
+  it('falls back to the placeholder when the snapshot fails to load', () => {
+    renderPage();
+    const tile = screen.getByTestId('alarm-camera-camera.entrance');
+    fireEvent.error(tile.querySelector('img'));
+    expect(screen.getByTestId('alarm-camera-camera.entrance')).toHaveTextContent(
+      'alarm.cameraNoImage'
+    );
+  });
+
+  it('drops the tile when the camera entity disappears', () => {
+    const { entities, pageSettings, pageId, t } = {
+      entities: {
+        ...baseEntities,
+        'camera.entrance': undefined,
+      },
+      pageSettings: {},
+      pageId: 'alarm',
+      t: (key) => key,
+    };
+    render(<AlarmPage entities={entities} pageSettings={pageSettings} pageId={pageId} t={t} />);
+    expect(screen.queryByTestId('alarm-camera-camera.entrance')).not.toBeInTheDocument();
+  });
+
   it('shows a placeholder for a camera without a snapshot', () => {
     renderPage();
     const tile = screen.getByTestId('alarm-camera-camera.garage');

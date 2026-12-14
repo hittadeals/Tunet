@@ -1,5 +1,5 @@
 ﻿import { describe, expect, it } from 'vitest';
-import { readStartPage, resolveStartPage, writeStartPage } from '../utils/startPage';
+import { readStartPage, resolveResetPage, resolveStartPage, writeStartPage } from '../utils/startPage';
 
 describe('resolveStartPage', () => {
   const pages = ['home', 'lights', 'alarm'];
@@ -22,6 +22,22 @@ describe('resolveStartPage', () => {
 
   it('falls back to home when nothing is known', () => {
     expect(resolveStartPage({ pages })).toBe('home');
+  });
+});
+
+describe('resolveResetPage', () => {
+  const pages = ['home', 'lights', 'alarm'];
+
+  it('resets to the start page while it exists', () => {
+    expect(resolveResetPage({ startPage: 'alarm', pages })).toBe('alarm');
+  });
+
+  it('resets to home when the start page was deleted', () => {
+    expect(resolveResetPage({ startPage: 'deleted', pages })).toBe('home');
+  });
+
+  it('resets to home when no start page is set', () => {
+    expect(resolveResetPage({ pages })).toBe('home');
   });
 });
 

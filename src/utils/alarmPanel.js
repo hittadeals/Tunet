@@ -98,15 +98,7 @@ export const buildArmRequest = ({
 } = {}) => {
   const entityId = entity?.entity_id;
 
-  if (isAlarmoPanel(entity)) {
-    if (actionKey === 'disarm') {
-      return {
-        domain: 'alarmo',
-        service: 'disarm',
-        data: { entity_id: entityId, ...(code ? { code } : {}) },
-      };
-    }
-
+  if (isAlarmoPanel(entity) && actionKey !== 'disarm') {
     return {
       domain: 'alarmo',
       service: 'arm',

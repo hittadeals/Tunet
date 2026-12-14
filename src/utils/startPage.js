@@ -28,6 +28,15 @@ export const writeStartPage = (pageId, storage = getDefaultStorage()) => {
 };
 
 /**
+ * Page the dashboard idles back to: the start page while it still exists, else home.
+ * @param {{ startPage?: string, pages?: string[] }} options
+ */
+export const resolveResetPage = ({ startPage, pages } = {}) => {
+  const known = Array.isArray(pages) ? pages : [];
+  return startPage && known.includes(startPage) ? startPage : 'home';
+};
+
+/**
  * Page to open the dashboard on. The route wins, then the start page, then the
  * last visited page, then home. Candidates that are not in `pages` are ignored so
  * a deleted page cannot redirect the app to a dead route.

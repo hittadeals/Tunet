@@ -89,6 +89,7 @@ function AlarmPage({
   const [openCameraId, setOpenCameraId] = useState(null);
   const [imageTick, setImageTick] = useState(() => Date.now());
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [brokenCameras, setBrokenCameras] = useState(() => new Set());
 
   const state = entity?.state || '';
   const attributes = entity?.attributes || {};
@@ -429,6 +430,7 @@ function AlarmPage({
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {cameras.map((camera) => {
                   const picture = camera.attributes?.entity_picture;
+                  const broken = brokenCameras.has(camera.entity_id);
                   const name = camera.attributes?.friendly_name || camera.entity_id;
                   return (
                     <button
@@ -438,11 +440,14 @@ function AlarmPage({
                       onClick={() => setOpenCameraId(camera.entity_id)}
                       className="relative flex aspect-video items-center justify-center overflow-hidden rounded-2xl border border-[var(--glass-border)] bg-[var(--card-bg)]"
                     >
-                      {picture ? (
+                      {picture && !broken ? (
                         <img
                           src={appendCameraCacheBust(getEntityImageUrl?.(picture) || picture, imageTick)}
                           alt={name}
                           className="h-full w-full object-cover"
+                          onError={() =>
+                            setBrokenCameras((prev) => new Set(prev).add(camera.entity_id))
+                          }
                         />
                       ) : (
                         <span className="px-3 text-center text-[10px] font-bold tracking-widest text-[var(--text-muted)] uppercase">

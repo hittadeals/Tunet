@@ -1,4 +1,4 @@
-﻿import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { Plus, Edit2, ChevronUp, ChevronDown, GripVertical, Trash2, Star } from '../../icons';
 import { getIconComponent } from '../../icons';
 import { useModalActions, usePages } from '../../contexts';
@@ -220,7 +220,7 @@ function PageManagerPopover({
   );
 }
 
-// â”€â”€ Main navigation â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Main navigation ─────────────────────────────────────────────────────
 
 /**
  * PageNavigation - Navigation component for switching between pages
@@ -375,7 +375,7 @@ export default function PageNavigation({
         })}
       </div>
 
-      {/* Pinned edit-mode page manager trigger â€” always visible */}
+      {/* Pinned edit-mode page manager trigger — always visible */}
       {editMode && (
         <div className="relative shrink-0">
           <button

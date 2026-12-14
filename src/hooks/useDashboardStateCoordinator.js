@@ -13,7 +13,7 @@ import {
   isHouse3DPage as _isHouse3DPage,
 } from '../utils/cardUtils';
 import { getCardSettingsKey as buildCardSettingsKey } from '../utils/cardSettingsKey';
-import { readStartPage } from '../utils/startPage';
+import { readStartPage, resolveResetPage } from '../utils/startPage';
 
 /** @param {any} deps */
 export function useDashboardStateCoordinator(deps) {
@@ -164,7 +164,10 @@ export function useDashboardStateCoordinator(deps) {
   ).length;
 
   const resetToHome = () => {
-    const target = readStartPage() || 'home';
+    const target = resolveResetPage({
+      startPage: readStartPage(),
+      pages: pagesConfig.pages || [],
+    });
     const onTarget = activePage === target;
     const noModals = !hasOpenModal() && !editingPage && !editMode;
 

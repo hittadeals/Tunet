@@ -1,4 +1,4 @@
-﻿import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import LightsPage from '../components/pages/LightsPage';
 import { getAreas } from '../services/haClient';
@@ -19,7 +19,7 @@ const light = (entityId, name, areaName, state = 'off') => ({
 const entities = {
   'light.living_ceiling': light('light.living_ceiling', 'Taklampa', 'Vardagsrum', 'on'),
   'light.living_floor': light('light.living_floor', 'Golvlampa', 'Vardagsrum'),
-  'light.kitchen': light('light.kitchen', 'KÃ¶kslampa', 'KÃ¶k', 'on'),
+  'light.kitchen': light('light.kitchen', 'Kökslampa', 'Kök', 'on'),
 };
 
 const renderPage = (overrides = {}) =>
@@ -44,7 +44,7 @@ describe('LightsPage rooms view', () => {
     renderPage();
 
     expect(screen.getByRole('button', { name: /^Vardagsrum/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^KÃ¶k/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Kök/ })).toBeInTheDocument();
   });
 
   it('respects a saved non-room view', () => {
@@ -73,7 +73,7 @@ describe('LightsPage rooms view', () => {
     });
 
     expect(screen.getByText('Hallampa')).toBeInTheDocument();
-    expect(screen.queryByText('KÃ¶kslampa')).not.toBeInTheDocument();
+    expect(screen.queryByText('Kökslampa')).not.toBeInTheDocument();
   });
 
   it('shows one tile per device by default and segments when enabled', () => {
@@ -232,7 +232,7 @@ describe('LightsPage rooms view', () => {
       .mockResolvedValueOnce([{ area_id: 'living', name: 'Vardagsrum' }])
       .mockResolvedValue([
         { area_id: 'living', name: 'Vardagsrum' },
-        { area_id: 'kitchen', name: 'KÃ¶k' },
+        { area_id: 'kitchen', name: 'Kök' },
       ]);
 
     const areaEntities = {
@@ -244,7 +244,7 @@ describe('LightsPage rooms view', () => {
       'light.kitchen': {
         entity_id: 'light.kitchen',
         state: 'off',
-        attributes: { friendly_name: 'KÃ¶kslampa', area_id: 'kitchen' },
+        attributes: { friendly_name: 'Kökslampa', area_id: 'kitchen' },
       },
     };
 
@@ -254,7 +254,7 @@ describe('LightsPage rooms view', () => {
 
     act(() => document.dispatchEvent(new Event('visibilitychange')));
 
-    expect(await screen.findByRole('button', { name: /^KÃ¶k/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^Kök/ })).toBeInTheDocument();
     expect(getAreas).toHaveBeenCalledTimes(2);
   });
 
@@ -273,14 +273,14 @@ describe('LightsPage rooms view', () => {
     fireEvent.click(screen.getByRole('button', { name: 'lights.viewAreas' }));
 
     expect(screen.getByRole('button', { name: /^Vardagsrum/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^KÃ¶k/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Kök/ })).toBeInTheDocument();
     expect(screen.queryByText('Taklampa')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /^Vardagsrum/ }));
 
     expect(screen.getByText('Taklampa')).toBeInTheDocument();
     expect(screen.getByText('Golvlampa')).toBeInTheDocument();
-    expect(screen.queryByText('KÃ¶kslampa')).not.toBeInTheDocument();
+    expect(screen.queryByText('Kökslampa')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'lights.allAreas' })).toBeInTheDocument();
   });
 
@@ -297,7 +297,7 @@ describe('LightsPage rooms view', () => {
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'lights.allAreas' }));
-    expect(screen.getByRole('button', { name: /^KÃ¶k/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Kök/ })).toBeInTheDocument();
   });
 });
 

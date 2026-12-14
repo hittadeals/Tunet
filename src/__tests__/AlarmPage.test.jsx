@@ -56,7 +56,7 @@ describe('AlarmPage status and arming', () => {
     fireEvent.click(screen.getByRole('button', { name: 'alarm.confirm' }));
 
     await waitFor(() =>
-      expect(callService).toHaveBeenCalledWith('alarmo', 'disarm', {
+      expect(callService).toHaveBeenCalledWith('alarm_control_panel', 'alarm_disarm', {
         entity_id: 'alarm_control_panel.alarmo',
         code: '1234',
       })

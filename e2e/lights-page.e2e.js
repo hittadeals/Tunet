@@ -169,7 +169,10 @@ test.describe('lights page', () => {
   });
 
   test('opens on the configured start page', async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('tunet_start_page', 'lights'));
+    await page.addInitScript(() => {
+      localStorage.setItem('tunet_start_page', 'lights');
+      localStorage.setItem('tunet_active_page', 'home');
+    });
     await page.goto('/');
     await page.reload();
     await expect(page).toHaveURL(/#\/page\/lights/);
