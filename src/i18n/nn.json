@@ -700,6 +700,8 @@
   "mower.zone": "Sone",
   "nav.addCard": "Legg til kort",
   "nav.addPage": "Ny side",
+  "nav.startPage": "Opne alltid på denne sida",
+  "nav.startPageActive": "Startsida",
   "nav.pages": "Sider",
   "nav.moveUp": "Flytt opp",
   "nav.moveDown": "Flytt ned",

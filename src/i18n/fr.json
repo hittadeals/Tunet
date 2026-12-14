@@ -689,6 +689,8 @@
   "mower.zone": "Zone",
   "nav.addCard": "Ajouter une carte",
   "nav.addPage": "Nouvelle page",
+  "nav.startPage": "Toujours ouvrir sur cette page",
+  "nav.startPageActive": "Page de démarrage",
   "nav.pages": "Pages",
   "nav.moveUp": "Monter",
   "nav.moveDown": "Descendre",

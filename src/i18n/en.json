@@ -806,6 +806,8 @@
   "modal.editPage.title": "Edit page",
   "nav.addCard": "Add card",
   "nav.addPage": "New page",
+  "nav.startPage": "Always open on this page",
+  "nav.startPageActive": "Start page",
   "nav.pages": "Pages",
   "nav.moveUp": "Move up",
   "nav.moveDown": "Move down",

@@ -589,6 +589,8 @@
   "mower.zone": "区域",
   "nav.addCard": "添加卡",
   "nav.addPage": "新页面",
+  "nav.startPage": "始终在此页面打开",
+  "nav.startPageActive": "启动页",
   "nav.pages": "页面",
   "nav.moveUp": "上移",
   "nav.moveDown": "下移",

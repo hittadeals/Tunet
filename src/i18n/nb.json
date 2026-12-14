@@ -221,6 +221,8 @@
   "settings.behavior": "Oppførsel",
   "settings.grid": "Rutenett",
   "nav.addPage": "Ny side",
+  "nav.startPage": "Åpne alltid på denne siden",
+  "nav.startPageActive": "Startsida",
   "nav.pages": "Sider",
   "nav.moveUp": "Flytt opp",
   "nav.moveDown": "Flytt ned",

@@ -689,6 +689,8 @@
   "mower.zone": "Zon",
   "nav.addCard": "Lägg till kort",
   "nav.addPage": "Ny sida",
+  "nav.startPage": "Öppna alltid på den här sidan",
+  "nav.startPageActive": "Startsida",
   "nav.pages": "Sidor",
   "nav.moveUp": "Flytta upp",
   "nav.moveDown": "Flytta ner",

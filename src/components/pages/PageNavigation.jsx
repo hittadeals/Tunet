@@ -1,7 +1,8 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
-import { Plus, Edit2, ChevronUp, ChevronDown, GripVertical, Trash2 } from '../../icons';
+﻿import { useState, useRef, useEffect, useCallback } from 'react';
+import { Plus, Edit2, ChevronUp, ChevronDown, GripVertical, Trash2, Star } from '../../icons';
 import { getIconComponent } from '../../icons';
 import { useModalActions, usePages } from '../../contexts';
+import { readStartPage, writeStartPage } from '../../utils/startPage';
 
 // ── Edit-mode page manager popover ──────────────────────────────────────
 
@@ -21,8 +22,14 @@ function PageManagerPopover({
   const ref = useRef(null);
   const [dragIdx, setDragIdx] = useState(null);
   const [overIdx, setOverIdx] = useState(null);
+  const [startPage, setStartPage] = useState(() => readStartPage());
   const pageOrder = pagesConfig?.pages || [];
 
+  const toggleStartPage = useCallback((pageId) => {
+    const next = readStartPage() === pageId ? '' : pageId;
+    writeStartPage(next);
+    setStartPage(next);
+  }, []);
   useEffect(() => {
     const handleClick = (e) => {
       if (ref.current && !ref.current.contains(e.target)) onClose();
@@ -148,6 +155,23 @@ function PageManagerPopover({
                 </button>
                 <button
                   type="button"
+                  onClick={() => toggleStartPage(page.id)}
+                  aria-pressed={startPage === page.id}
+                  aria-label={t('nav.startPage') || 'Always open on this page'}
+                  title={t('nav.startPage') || 'Always open on this page'}
+                  className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors hover:bg-[var(--glass-bg-hover)] sm:h-7 sm:w-7 ${
+                    startPage === page.id
+                      ? 'text-[var(--accent-color)]'
+                      : 'text-[var(--text-muted)] sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100'
+                  }`}
+                >
+                  <Star
+                    className="h-3 w-3"
+                    fill={startPage === page.id ? 'currentColor' : 'none'}
+                  />
+                </button>
+                <button
+                  type="button"
                   onClick={() => {
                     setEditingPage(page.id);
                     onClose();
@@ -196,7 +220,7 @@ function PageManagerPopover({
   );
 }
 
-// ── Main navigation ─────────────────────────────────────────────────────
+// â”€â”€ Main navigation â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 /**
  * PageNavigation - Navigation component for switching between pages
@@ -351,7 +375,7 @@ export default function PageNavigation({
         })}
       </div>
 
-      {/* Pinned edit-mode page manager trigger — always visible */}
+      {/* Pinned edit-mode page manager trigger â€” always visible */}
       {editMode && (
         <div className="relative shrink-0">
           <button
@@ -392,3 +416,4 @@ export default function PageNavigation({
     </div>
   );
 }
+

@@ -12,6 +12,7 @@ import {
   isHouse3DPage as _isHouse3DPage,
 } from '../utils/cardUtils';
 import { getCardSettingsKey as buildCardSettingsKey } from '../utils/cardSettingsKey';
+import { readStartPage } from '../utils/startPage';
 
 /** @param {any} deps */
 export function useDashboardStateCoordinator(deps) {
@@ -162,11 +163,12 @@ export function useDashboardStateCoordinator(deps) {
   ).length;
 
   const resetToHome = () => {
-    const isHome = activePage === 'home';
+    const target = readStartPage() || 'home';
+    const onTarget = activePage === target;
     const noModals = !hasOpenModal() && !editingPage && !editMode;
 
-    if (!isHome || !noModals) {
-      setActivePage('home');
+    if (!onTarget || !noModals) {
+      setActivePage(target);
       closeAllModals();
       setActiveVacuumId(null);
       setActiveMowerId?.(null);
