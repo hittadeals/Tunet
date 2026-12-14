@@ -386,6 +386,7 @@
   "form.heading": "标题",
   "form.headingPlaceholder": "可选标题",
   "form.hidePage": "隐藏页面",
+  "form.startPage": "启动页",
   "form.hideSinglePagePill": "仅有一个页面时隐藏页面胶囊",
   "form.movePageDown": "下移",
   "form.movePageUp": "向上移动",

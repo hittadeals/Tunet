@@ -436,6 +436,7 @@
   "form.heading": "Encabezado",
   "form.headingPlaceholder": "Encabezado opcional",
   "form.hidePage": "Ocultar página",
+  "form.startPage": "Página de inicio",
   "form.hideSinglePagePill": "Ocultar el indicador de página cuando solo hay una",
   "form.movePageDown": "Bajar",
   "form.movePageUp": "Subir",

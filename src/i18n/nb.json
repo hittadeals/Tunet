@@ -265,6 +265,7 @@
   "form.noResults": "Ingen treff",
   "form.noIconsFound": "Ingen ikon funnet",
   "form.hidePage": "Skjul side",
+  "form.startPage": "Startsida",
   "form.hideSinglePagePill": "Skjul sidepill når det kun er én side",
   "form.deletePage": "Slett side",
   "form.movePageDown": "Flytt ned",

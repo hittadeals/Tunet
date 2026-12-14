@@ -162,7 +162,7 @@ function PageManagerPopover({
                   className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors hover:bg-[var(--glass-bg-hover)] sm:h-7 sm:w-7 ${
                     startPage === page.id
                       ? 'text-[var(--accent-color)]'
-                      : 'text-[var(--text-muted)] sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   <Star

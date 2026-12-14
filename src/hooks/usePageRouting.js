@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useCallback } from 'react';
+﻿import { useState, useEffect, useCallback, useRef } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { readStartPage, resolveStartPage } from '../utils/startPage';
 
@@ -23,9 +23,25 @@ export function usePageRouting() {
   const navigate = useNavigate();
   const { pageId } = useParams();
 
-  const [activePage, _setActivePage] = useState(() =>
-    resolveStartPage({ routePage: pageId, startPage: readStartPage(), lastPage: readLastPage() })
-  );
+  const [activePage, _setActivePage] = useState(() => {
+    const startPage = readStartPage();
+    // Opening the dashboard is a launch, not a deep link: a stored start page
+    // beats the route left over from the previous session.
+    if (startPage) return startPage;
+    return resolveStartPage({ routePage: pageId, startPage, lastPage: readLastPage() });
+  });
+
+  useEffect(() => {
+    const startPage = readStartPage();
+    if (!startPage) return;
+    const target = `/page/${startPage}`;
+    if (location.pathname !== target) navigate(target, { replace: true });
+    // Launch-time only: later navigation must not be overridden.
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The route param effect must not undo the start page on the first run.
+  const skipFirstRouteRef = useRef(Boolean(readStartPage()));
+
   const setActivePage = useCallback(
     (page) => {
       _setActivePage(page);
@@ -39,6 +55,10 @@ export function usePageRouting() {
 
   useEffect(() => {
     if (!pageId) return;
+    if (skipFirstRouteRef.current) {
+      skipFirstRouteRef.current = false;
+      return;
+    }
     _setActivePage(pageId);
     try {
       localStorage.setItem('tunet_active_page', pageId);

@@ -46,5 +46,9 @@ test.describe('alarm page', () => {
     await page.goto('/');
     await page.reload();
     await expect(page).toHaveURL(/#\/page\/alarm/);
+
+    // A route left over from the previous session must not win over the start page.
+    await page.goto('/#/page/home');
+    await expect(page).toHaveURL(/#\/page\/alarm/);
   });
 });

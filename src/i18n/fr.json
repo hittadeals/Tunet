@@ -450,6 +450,7 @@
   "form.heading": "Titre",
   "form.headingPlaceholder": "Titre optionnel",
   "form.hidePage": "Masquer la page",
+  "form.startPage": "Page de démarrage",
   "form.hideSinglePagePill": "Masquer le bouton de page lorsqu'il n'y en a qu'une",
   "form.movePageDown": "Descendre",
   "form.movePageUp": "Monter",

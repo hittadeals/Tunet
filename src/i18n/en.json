@@ -436,6 +436,7 @@
   "form.heading": "Heading",
   "form.headingPlaceholder": "Optional heading",
   "form.hidePage": "Hide page",
+  "form.startPage": "Start page",
   "form.hideSinglePagePill": "Hide page pill when only one page",
   "form.movePageDown": "Move down",
   "form.movePageUp": "Move up",

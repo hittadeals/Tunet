@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import IconPicker from '../components/ui/IconPicker';
 import AccessibleModalShell from '../components/ui/AccessibleModalShell';
 import { usePages } from '../contexts';
+import { readStartPage, writeStartPage } from '../utils/startPage';
 
 const EditPageModal = ({
   isOpen,
@@ -17,7 +18,14 @@ const EditPageModal = ({
   const modalTitleId = 'edit-page-modal-title';
   const { pagesConfig } = usePages();
   const isSinglePage = (pagesConfig?.pages || []).length === 1;
+  const [startPage, setStartPage] = useState(() => readStartPage());
   if (!isOpen) return null;
+  const isStartPage = startPage === editingPage;
+  const toggleStartPage = () => {
+    const next = isStartPage ? '' : editingPage;
+    writeStartPage(next);
+    setStartPage(next);
+  };
 
   return (
     <AccessibleModalShell
@@ -98,6 +106,24 @@ const EditPageModal = ({
             >
               <div
                 className={`absolute top-1 h-4 w-4 rounded-full bg-white transition-all ${pageSettings[editingPage]?.hidden ? 'left-7' : 'left-1'}`}
+              />
+            </button>
+          </div>
+
+          <div className="popup-surface flex items-center justify-between rounded-2xl px-4 py-3">
+            <span className="text-xs font-bold tracking-widest text-[var(--text-muted)] uppercase">
+              {t('form.startPage')}
+            </span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isStartPage}
+              aria-label={t('form.startPage')}
+              onClick={toggleStartPage}
+              className={`relative h-6 w-12 rounded-full transition-colors ${isStartPage ? 'bg-[var(--accent-color)]' : 'bg-[var(--glass-bg-hover)]'}`}
+            >
+              <div
+                className={`absolute top-1 h-4 w-4 rounded-full bg-white transition-all ${isStartPage ? 'left-7' : 'left-1'}`}
               />
             </button>
           </div>

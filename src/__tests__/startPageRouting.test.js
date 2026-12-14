@@ -31,4 +31,16 @@ describe('start page preference', () => {
 
     expect(result.current.activePage).toBe('alarm');
   });
+
+  it('overrides the route left over from the previous session', () => {
+    localStorage.setItem('tunet_start_page', 'alarm');
+    localStorage.setItem('tunet_active_page', 'lights');
+    routerState.params = { pageId: 'lights' };
+    routerState.location = { pathname: '/page/lights' };
+
+    const { result } = renderHook(() => usePageRouting());
+
+    expect(result.current.activePage).toBe('alarm');
+    expect(routerState.navigate).toHaveBeenCalledWith('/page/alarm', { replace: true });
+  });
 });

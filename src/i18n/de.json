@@ -450,6 +450,7 @@
   "form.heading": "Überschrift",
   "form.headingPlaceholder": "Optionale Überschrift",
   "form.hidePage": "Seite verbergen",
+  "form.startPage": "Startseite",
   "form.hideSinglePagePill": "Seiten-Pille verbergen, wenn nur eine Seite vorhanden ist",
   "form.movePageDown": "Nach unten verschieben",
   "form.movePageUp": "Nach oben verschieben",
