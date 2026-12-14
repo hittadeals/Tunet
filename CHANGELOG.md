@@ -53,7 +53,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The service worker is stamped with each build, so an installed PWA no longer keeps running the JavaScript it cached the last time the worker file happened to change; a deploy now reaches a phone that was resumed from the background.
 - The running version in settings reports the bundle that is actually loaded and flags when it is behind the server.
 - Segments that repeat the lamp name exactly, or that are numbered versions of it (`RGBIC Lightbar 2`), now collapse into the lamp instead of showing one tile each; genuinely numbered lamps without a fixture name stay separate.
-- The customize drawer reports what the page received from Home Assistant - loaded bundle, entity counts per domain, hidden and collapsed devices - so a stale client or an entity that never arrived is visible at a glance.## [1.23.0]
+- The customize drawer reports what the page received from Home Assistant - loaded bundle, entity counts per domain, hidden and collapsed devices - so a stale client or an entity that never arrived is visible at a glance.
+- The customize drawer and the side panels use the visible viewport height and respect the home indicator, so the last devices in a long list can be reached and edited on a phone.## [1.23.0]
 
 ### Added
 

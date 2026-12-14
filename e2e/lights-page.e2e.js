@@ -72,8 +72,27 @@ test.describe('lights page', () => {
     await expect(page.locator('[data-lights-tile="switch.julgran_vardagsrum"]')).toBeVisible();
   });
 
-  test('customize panel lets you pick icon and illustration', async ({ page }) => {
+  test('keeps the last device reachable in the customize panel on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 520 });
     await page.getByRole('button', { name: /Customize devices/i }).click();
+
+    const dialog = page.getByRole('dialog', { name: /Customize/i });
+    await expect(dialog).toBeVisible();
+
+    // The panel must fit inside the visible viewport; a taller panel pushes its
+    // own scroll bottom off-screen and the last rows become unreachable.
+    const box = await dialog.boundingBox();
+    const viewport = page.viewportSize();
+    expect(box.height).toBeLessThanOrEqual(viewport.height + 1);
+
+    const lastDevice = dialog.getByRole('switch').last();
+    await lastDevice.scrollIntoViewIfNeeded();
+    await expect(lastDevice).toBeInViewport();
+    await lastDevice.click();
+    await expect(lastDevice).toHaveAttribute('aria-checked', 'false');
+  });
+
+  test('customize panel lets you pick icon and illustration', async ({ page }) => {    await page.getByRole('button', { name: /Customize devices/i }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await expect(page.getByText('Customize devices', { exact: true }).first()).toBeVisible();
 

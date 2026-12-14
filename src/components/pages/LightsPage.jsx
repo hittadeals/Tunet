@@ -1720,7 +1720,7 @@ function LightsPage({
       {/* ── Customize drawer: visibility + icon + illustration ────────────── */}
       {settingsOpen && (
         <div
-          className="fixed inset-0 z-[90] flex justify-end"
+          className="fixed inset-x-0 top-0 z-[90] flex h-[100dvh] max-h-[100dvh] justify-end"
           role="dialog"
           aria-modal="true"
           aria-label={t('lights.customize') || 'Customize devices'}
@@ -1730,7 +1730,13 @@ function LightsPage({
             onClick={() => setSettingsOpen(false)}
             aria-hidden="true"
           />
-          <div className="popup-anim custom-scrollbar relative z-10 h-full w-full max-w-md overflow-y-auto border-l border-[var(--glass-border)] bg-[var(--modal-bg)] p-4 shadow-2xl">
+          {/* Height is the visible viewport (dvh), not the layout viewport: with
+              `inset-0` the panel's bottom sat under the mobile browser toolbar
+              and the last devices in the list could not be reached. */}
+          <div
+            className="popup-anim custom-scrollbar relative z-10 h-full w-full max-w-md overflow-y-auto overscroll-contain border-l border-[var(--glass-border)] bg-[var(--modal-bg)] px-4 pt-4 shadow-2xl"
+            style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom, 0px))' }}
+          >
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <p className="card-eyebrow">{t('lights.customize') || 'Customize lamps'}</p>
             <div className="flex items-center gap-2">

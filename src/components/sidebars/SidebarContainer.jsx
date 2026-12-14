@@ -139,7 +139,7 @@ export default function SidebarContainer({
         aria-modal="true"
         aria-label={title}
         inert={!open}
-        className={`tunet-sidebar popup-anim fixed inset-y-0 right-0 z-[101] w-full max-w-[420px] transform border-l backdrop-blur-2xl transition-transform duration-300 ease-out ${
+        className={`tunet-sidebar popup-anim fixed top-0 right-0 z-[101] h-[100dvh] w-full max-w-[420px] transform border-l backdrop-blur-2xl transition-transform duration-300 ease-out ${
           open ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
