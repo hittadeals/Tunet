@@ -26,6 +26,7 @@ import {
 } from './contexts';
 import ModalManager from './rendering/ModalManager';
 import PersistentNotificationBridge from './components/ui/PersistentNotificationBridge';
+import { readStartPage, resolveStartPage } from './utils/startPage';
 
 import {
   useSmartTheme,
@@ -943,13 +944,20 @@ function ModalHost({
 
 export default function App() {
   const { config } = useConfig();
+  const { pagesConfig } = usePages();
   const [oauthTokenRevision, setOAuthTokenRevision] = useState(0);
   const [initialPage] = useState(() => {
+    let lastPage = '';
     try {
-      return localStorage.getItem('tunet_active_page') || 'home';
+      lastPage = localStorage.getItem('tunet_active_page') || '';
     } catch {
-      return 'home';
+      lastPage = '';
     }
+    return resolveStartPage({
+      startPage: readStartPage(),
+      lastPage,
+      pages: pagesConfig?.pages || [],
+    });
   });
   // Detect if we're returning from an OAuth2 redirect
   const isOAuthCallback =
