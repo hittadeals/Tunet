@@ -315,6 +315,7 @@ export const test = baseTest.extend({
                   result: [
                     { area_id: 'living', name: 'Vardagsrum' },
                     { area_id: 'kitchen', name: 'Kök' },
+                    { area_id: 'kameror', name: 'Kameror' },
                   ],
                 });
               }, 10);
@@ -352,6 +353,24 @@ export const test = baseTest.extend({
                       entity_id: 'switch.julgran_vardagsrum',
                       device_id: 'device-julgran',
                       area_id: null,
+                      platform: 'mqtt',
+                    },
+                    {
+                      entity_id: 'camera.entrance',
+                      device_id: 'device-camera-1',
+                      area_id: 'kameror',
+                      platform: 'onvif',
+                    },
+                    {
+                      entity_id: 'light.floodlight',
+                      device_id: 'device-camera-1',
+                      area_id: 'kameror',
+                      platform: 'onvif',
+                    },
+                    {
+                      entity_id: 'binary_sensor.front_door',
+                      device_id: 'device-door-1',
+                      area_id: 'living',
                       platform: 'mqtt',
                     },
                   ],
@@ -399,6 +418,30 @@ export const test = baseTest.extend({
                         // switches, so the lights page must pick them up too.
                         'switch.julgran_vardagsrum': entityUpdate('off', {
                           friendly_name: 'Julgran Vardagsrum',
+                        }),
+                        'alarm_control_panel.alarmo': entityUpdate('disarmed', {
+                          friendly_name: 'Alarmo',
+                          supported_features: 3,
+                          code_format: 'number',
+                          code_disarm_required: true,
+                          changed_by: 'Nisse',
+                          last_triggered: '2026-12-01T20:33:00',
+                          platform: 'alarmo',
+                          open_sensors: { 'binary_sensor.front_door': 'on' },
+                        }),
+                        'binary_sensor.front_door': entityUpdate('off', {
+                          friendly_name: 'Front Door',
+                          device_class: 'door',
+                        }),
+                        'camera.entrance': entityUpdate('idle', {
+                          friendly_name: 'Entrance',
+                          entity_picture: '/api/camera_proxy/camera.entrance',
+                        }),
+                        // A camera that also exposes a light: the lights page must
+                        // skip it, the alarm page shows the camera.
+                        'light.floodlight': entityUpdate('on', {
+                          friendly_name: 'Floodlight',
+                          brightness: 200,
                         }),
                         'light.hallway': entityUpdate('on', {
                           friendly_name: 'Hallway Light',

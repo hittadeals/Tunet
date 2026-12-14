@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures.js';
+﻿import { test, expect } from './fixtures.js';
 
 const seedLightsPage = () => {
   localStorage.setItem('ha_url', 'http://localhost:8123');
@@ -163,4 +163,16 @@ test.describe('lights page', () => {
     await page.keyboard.press('Escape');
     await expect(page.getByText('1 selected', { exact: true })).toHaveCount(0);
   });
+  test('keeps a camera light off the lights page', async ({ page }) => {
+    await expect(page.locator('[data-lights-tile="light.floodlight"]')).toHaveCount(0);
+    await expect(page.locator('[data-lights-tile="light.bedroom"]')).toBeVisible();
+  });
+
+  test('opens on the configured start page', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('tunet_start_page', 'lights'));
+    await page.goto('/');
+    await page.reload();
+    await expect(page).toHaveURL(/#\/page\/lights/);
+  });
 });
+
