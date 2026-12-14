@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -16,86 +16,28 @@ import { Icon as MdiIcon } from '@mdi/react';
 import { mdiShieldHome, mdiShieldLock, mdiShieldOff } from '@mdi/js';
 import AccessibleModalShell from '../components/ui/AccessibleModalShell';
 
-const FEATURE_ARM_HOME = 1;
-const FEATURE_ARM_AWAY = 2;
-const FEATURE_ARM_NIGHT = 4;
-const FEATURE_ARM_CUSTOM_BYPASS = 16;
-const FEATURE_ARM_VACATION = 32;
+import {
+  ALARM_ACTIONS,
+  DISARM_ACTION as DISARM_ACTION_META,
+  buildArmRequest,
+  isUnsupportedCodeFormat,
+  requiresCode,
+} from '../utils/alarmPanel';
 
-const ACTIONS = [
-  { key: 'arm_home', feature: FEATURE_ARM_HOME, labelKey: 'alarm.action.armHome', icon: Home },
-  { key: 'arm_away', feature: FEATURE_ARM_AWAY, labelKey: 'alarm.action.armAway', icon: LogOut },
-  { key: 'arm_night', feature: FEATURE_ARM_NIGHT, labelKey: 'alarm.action.armNight', icon: Moon },
-  {
-    key: 'arm_vacation',
-    feature: FEATURE_ARM_VACATION,
-    labelKey: 'alarm.action.armVacation',
-    icon: Sun,
-  },
-  {
-    key: 'arm_custom_bypass',
-    feature: FEATURE_ARM_CUSTOM_BYPASS,
-    labelKey: 'alarm.action.armCustomBypass',
-    icon: Shield,
-  },
-];
-
-const DISARM_ACTION = { key: 'disarm', labelKey: 'alarm.action.disarm', icon: Unlock };
-
-const SERVICE_MAP = {
-  arm_home: 'alarm_arm_home',
-  arm_away: 'alarm_arm_away',
-  arm_night: 'alarm_arm_night',
-  arm_vacation: 'alarm_arm_vacation',
-  arm_custom_bypass: 'alarm_arm_custom_bypass',
-  disarm: 'alarm_disarm',
+const ACTION_ICONS = {
+  arm_home: Home,
+  arm_away: LogOut,
+  arm_night: Moon,
+  arm_vacation: Sun,
+  arm_custom_bypass: Shield,
 };
 
-function isUnsupportedCodeFormat(entity) {
-  const codeFormat = entity?.attributes?.code_format || 'none';
-  return codeFormat !== 'none' && codeFormat !== 'number';
-}
+const ACTIONS = ALARM_ACTIONS.map((action) => ({
+  ...action,
+  icon: ACTION_ICONS[action.key] || Shield,
+}));
 
-function requiresCode(actionKey, entity) {
-  const codeFormat = entity?.attributes?.code_format || 'none';
-  const hasCode = codeFormat !== 'none';
-  if (!hasCode) return false;
-
-  const parseBooleanLike = (value) => {
-    if (typeof value === 'boolean') return value;
-    if (typeof value === 'number') return value !== 0;
-    if (typeof value === 'string') {
-      const normalized = value.trim().toLowerCase();
-      if (
-        normalized === 'true' ||
-        normalized === '1' ||
-        normalized === 'yes' ||
-        normalized === 'on'
-      )
-        return true;
-      if (
-        normalized === 'false' ||
-        normalized === '0' ||
-        normalized === 'no' ||
-        normalized === 'off'
-      )
-        return false;
-    }
-    return undefined;
-  };
-
-  const codeArmRequired = parseBooleanLike(entity?.attributes?.code_arm_required);
-  const codeDisarmRequired = parseBooleanLike(entity?.attributes?.code_disarm_required);
-
-  if (actionKey === 'disarm') {
-    if (codeDisarmRequired !== undefined) return codeDisarmRequired;
-    return true;
-  }
-
-  if (codeArmRequired !== undefined) return codeArmRequired;
-  return false;
-}
-
+const DISARM_ACTION = { ...DISARM_ACTION_META, icon: Unlock };
 function getStateLabel(state, t) {
   const key = `alarm.state.${state}`;
   const translated = t(key);
@@ -222,16 +164,18 @@ export default function AlarmModal({
       return;
     }
 
-    const service = SERVICE_MAP[actionKey];
-    if (!service) return;
+    const request = buildArmRequest({
+      actionKey,
+      entity,
+      code: needsCode ? pin.trim() : undefined,
+    });
+    if (!request.service) return;
 
     setBusyAction(actionKey);
     setError('');
 
     try {
-      const payload = { entity_id: entityId };
-      if (needsCode) payload.code = pin.trim();
-      await callService('alarm_control_panel', service, payload);
+      await callService(request.domain, request.service, request.data);
       if (needsCode) setPin('');
     } catch {
       if (needsCode) setPin('');
@@ -246,7 +190,7 @@ export default function AlarmModal({
     await callAlarmService(selectedAction);
   };
 
-  const keypadDigits = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '✓'];
+  const keypadDigits = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'âŒ«', '0', 'âœ“'];
   const selectedActionMeta = actionButtons.find((action) => action.key === selectedAction) || null;
 
   return (
@@ -299,7 +243,7 @@ export default function AlarmModal({
               {name}
             </h3>
             <p className="mt-2 text-xs font-bold tracking-widest text-[var(--text-secondary)] uppercase">
-              {translate('alarm.title')} · {getStateLabel(state, translate)}
+              {translate('alarm.title')} Â· {getStateLabel(state, translate)}
             </p>
           </div>
         </div>
@@ -387,7 +331,7 @@ export default function AlarmModal({
 
             <div className="grid grid-cols-3 gap-3">
               {keypadDigits.map((digit, index) => {
-                if (digit === '⌫') {
+                if (digit === 'âŒ«') {
                   return (
                     <button
                       key={`undo-${index}`}
@@ -399,7 +343,7 @@ export default function AlarmModal({
                     </button>
                   );
                 }
-                if (digit === '✓') {
+                if (digit === 'âœ“') {
                   return (
                     <button
                       key="ok"
@@ -451,3 +395,4 @@ export default function AlarmModal({
     </AccessibleModalShell>
   );
 }
+
