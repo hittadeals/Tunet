@@ -38,13 +38,13 @@ const ENTITY_LOCAL_SAVE_INTERVAL_MS = 60_000;
 let lastLocalEntitySaveAt = 0;
 
 /** Read a cached snapshot from a Storage implementation (returns {} if absent/expired). */
-function readSnapshot(storage, maxAgeMs) {
+function readSnapshot(storage, maxAgeMs, key = ENTITY_CACHE_KEY) {
   try {
-    const raw = storage.getItem(ENTITY_CACHE_KEY);
+    const raw = storage.getItem(key);
     if (!raw) return {};
     const { ts, data } = JSON.parse(raw);
     if (Date.now() - ts > maxAgeMs) {
-      storage.removeItem(ENTITY_CACHE_KEY);
+      storage.removeItem(key);
       return {};
     }
     return data && typeof data === 'object' ? data : {};
@@ -54,19 +54,23 @@ function readSnapshot(storage, maxAgeMs) {
 }
 
 /** Read cached entity snapshot (session first, then the longer-lived local copy). */
-function loadCachedEntities() {
+export function loadCachedEntities() {
   if (globalThis.sessionStorage) {
     const fromSession = readSnapshot(globalThis.sessionStorage, ENTITY_CACHE_MAX_AGE_MS);
     if (Object.keys(fromSession).length > 0) return fromSession;
   }
   if (globalThis.localStorage) {
-    return readSnapshot(globalThis.localStorage, ENTITY_LOCAL_CACHE_MAX_AGE_MS);
+    return readSnapshot(
+      globalThis.localStorage,
+      ENTITY_LOCAL_CACHE_MAX_AGE_MS,
+      ENTITY_LOCAL_CACHE_KEY
+    );
   }
   return {};
 }
 
 /** Persist entity snapshot to browser storage (best-effort, never throws). */
-function saveCachedEntities(entities, { forceLocal = false } = {}) {
+export function saveCachedEntities(entities, { forceLocal = false } = {}) {
   let raw;
   try {
     raw = JSON.stringify({ ts: Date.now(), data: entities });
