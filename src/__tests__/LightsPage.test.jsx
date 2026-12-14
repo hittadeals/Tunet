@@ -140,8 +140,28 @@ describe('LightsPage rooms view', () => {
     );
   });
 
-  it('migrates the old inclusion selection to a hidden list', async () => {
-    const savePageSetting = vi.fn();
+  it('reports what the page received from Home Assistant', () => {
+    renderPage({
+      entities: {
+        ...entities,
+        'switch.coffee': {
+          entity_id: 'switch.coffee',
+          state: 'off',
+          attributes: { friendly_name: 'Kaffebryggare' },
+        },
+      },
+      pageSettings: { lights: { lightsView: 'gallery', lightsSort: 'name-az' } },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'lights.customize' }));
+
+    const diagnostics = screen.getByTestId('lights-diagnostics');
+    expect(diagnostics).toHaveTextContent('lights.diagEntities 4');
+    expect(diagnostics).toHaveTextContent('lights.diagSwitches 1');
+    expect(diagnostics).toHaveTextContent('lights.diagHidden 0');
+  });
+
+  it('migrates the old inclusion selection to a hidden list', async () => {    const savePageSetting = vi.fn();
     renderPage({
       pageSettings: {
         lights: {

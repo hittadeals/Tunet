@@ -84,9 +84,31 @@ const collapseSegmentsByName = (lights, hidden) => {
     const base = getEntityDisplayName(entity).toLowerCase().trim();
     if (!base) return;
     const areaKey = entity?.attributes?.area_id || '';
-    if (!mainsByArea.has(`${areaKey}|${base}`)) mainsByArea.set(`${areaKey}|${base}`, entity);
+    const key = `${areaKey}|${base}`;
+
+    // Two lamps with the exact same name in the same room cannot be told apart
+    // in the UI, so only the first one gets a tile. Govee-style fixtures name
+    // every segment after the lamp itself.
+    if (mainsByArea.has(key)) {
+      hidden.add(entity.entity_id);
+      return;
+    }
+
+    mainsByArea.set(key, entity);
     if (!mainsByBase.has(base)) mainsByBase.set(base, []);
     mainsByBase.get(base).push(entity);
+  });
+
+  // "RGBIC Lightbar 2" next to "RGBIC Lightbar" is another segment of that
+  // fixture, not a second lamp. Requiring the unsuffixed name to exist keeps
+  // genuinely numbered lamps ("Kökslampa 1", "Kökslampa 2") separate.
+  mainsByArea.forEach((entity, key) => {
+    const separator = key.indexOf('|');
+    const areaKey = key.slice(0, separator);
+    const base = key.slice(separator + 1);
+    const bare = base.replace(/\s*#?\s*\d+$/, '').trim();
+    if (!bare || bare === base) return;
+    if (mainsByArea.has(`${areaKey}|${bare}`)) hidden.add(entity.entity_id);
   });
 
   const groups = new Map();

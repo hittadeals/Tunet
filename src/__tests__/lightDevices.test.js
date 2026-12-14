@@ -141,4 +141,40 @@ describe('light device grouping', () => {
       'light.rgbic_lightbar',
     ]);
   });
+
+  it('collapses segments that repeat the lamp name identically', () => {
+    const lights = [
+      light('light.rgbic_lightbar', 'RGBIC Lightbar', { area_id: 'living' }),
+      ...Array.from({ length: 15 }, (_, index) =>
+        light(`light.rgbic_lightbar_${index + 1}`, 'RGBIC Lightbar', { area_id: 'living' })
+      ),
+    ];
+
+    expect(collapseLightsByDevice(lights).map((entity) => entity.entity_id)).toEqual([
+      'light.rgbic_lightbar',
+    ]);
+  });
+
+  it('collapses numbered siblings of a lamp name', () => {
+    const lights = [
+      light('light.rgbic_lightbar', 'RGBIC Lightbar'),
+      ...Array.from({ length: 15 }, (_, index) =>
+        light(`light.rgbic_lightbar_${index + 1}`, `RGBIC Lightbar ${index + 1}`)
+      ),
+    ];
+
+    expect(collapseLightsByDevice(lights).map((entity) => entity.entity_id)).toEqual([
+      'light.rgbic_lightbar',
+    ]);
+  });
+
+  it('keeps genuinely numbered lamps without a fixture name', () => {
+    const lights = [
+      light('light.spot_1', 'Kökslampa 1'),
+      light('light.spot_2', 'Kökslampa 2'),
+      light('light.spot_3', 'Kökslampa 3'),
+    ];
+
+    expect(collapseLightsByDevice(lights)).toHaveLength(3);
+  });
 });

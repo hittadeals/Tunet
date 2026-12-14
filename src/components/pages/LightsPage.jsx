@@ -28,6 +28,7 @@ import DeviceArtPicker from '../ui/DeviceArtPicker';
 import IconPicker from '../ui/IconPicker';
 import { getAreas } from '../../services/haClient';
 import { collapseLightsByDevice } from '../../utils/lightDevices';
+import { getLoadedBundleHash } from '../../utils/buildInfo';
 
 const SLIDER_DEBOUNCE_MS = 200;
 
@@ -1057,6 +1058,18 @@ function LightsPage({
     [availableLights, showSegments]
   );
 
+  const domainCounts = useMemo(() => {
+    const counts = { light: 0, switch: 0, input_boolean: 0, scene: 0 };
+    allDevices.forEach((entity) => {
+      const domain = entity.entity_id.split('.')[0];
+      if (domain in counts) counts[domain] += 1;
+    });
+    return counts;
+  }, [allDevices]);
+  const entityCount = useMemo(() => Object.keys(entities || {}).length, [entities]);
+  const collapsedCount = availableLights.length - visibleLights.length;
+  const loadedBundleHash = useMemo(() => getLoadedBundleHash(), []);
+
   // One-time migration of the old inclusion list (`lightsSelection`) into the
   // exclusion list. Devices the user had not selected stay hidden; anything
   // added from now on is not in the list and therefore visible.
@@ -1751,6 +1764,36 @@ function LightsPage({
               </button>
             </div>
           </div>
+
+          {/* Diagnostics: what this page actually received from Home Assistant.
+              The bundle hash tells a stale PWA apart from a data problem. */}
+          <p
+            data-testid="lights-diagnostics"
+            className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-bold tracking-widest text-[var(--text-muted)] uppercase"
+          >
+            <span className="rounded bg-[var(--glass-bg)] px-1.5 py-0.5 font-mono">
+              {loadedBundleHash || 'dev'}
+            </span>
+            <span>
+              {t('lights.diagEntities') || 'entities'} {entityCount}
+            </span>
+            <span>
+              {t('addCard.type.light') || 'lights'} {domainCounts.light}
+            </span>
+            <span>
+              {t('lights.diagSwitches') || 'switches'}{' '}
+              {domainCounts.switch + domainCounts.input_boolean}
+            </span>
+            <span>
+              {t('lights.diagScenes') || 'scenes'} {domainCounts.scene}
+            </span>
+            <span>
+              {t('lights.diagHidden') || 'hidden'} {hiddenSet.size}
+            </span>
+            <span>
+              {t('lights.diagCollapsed') || 'collapsed'} {collapsedCount}
+            </span>
+          </p>
 
           <div className="relative mb-3">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />

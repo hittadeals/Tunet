@@ -52,7 +52,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The running version in settings includes a short build fingerprint, so a stale deploy or PWA cache is easy to tell apart from the current build.
 - The service worker is stamped with each build, so an installed PWA no longer keeps running the JavaScript it cached the last time the worker file happened to change; a deploy now reaches a phone that was resumed from the background.
 - The running version in settings reports the bundle that is actually loaded and flags when it is behind the server.
-## [1.23.0]
+- Segments that repeat the lamp name exactly, or that are numbered versions of it (`RGBIC Lightbar 2`), now collapse into the lamp instead of showing one tile each; genuinely numbered lamps without a fixture name stay separate.
+- The customize drawer reports what the page received from Home Assistant - loaded bundle, entity counts per domain, hidden and collapsed devices - so a stale client or an entity that never arrived is visible at a glance.## [1.23.0]
 
 ### Added
 
