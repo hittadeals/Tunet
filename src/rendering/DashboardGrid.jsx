@@ -5,6 +5,7 @@ import { formatDuration } from '../utils';
 
 const MediaPage = lazy(() => import('../components/pages/MediaPage'));
 const LightsPage = lazy(() => import('../components/pages/LightsPage'));
+const AlarmPage = lazy(() => import('../components/pages/AlarmPage'));
 const BatteryPage = lazy(() => import('../components/pages/BatteryPage'));
 const AppliancesPage = lazy(() => import('../components/pages/AppliancesPage'));
 const RoomExplorerPage = lazy(() => import('../components/pages/RoomExplorerPage'));
@@ -13,7 +14,7 @@ const House3DPage = lazy(() => import('../components/pages/House3DPage'));
 const pageFallback = <div className="page-transition min-h-[40vh]" aria-hidden="true" />;
 
 export default function DashboardGrid({ page, media, grid, cards, actions, t }) {
-  const { activePage, pagesConfig, pageSettings, editMode, isMediaPage, isSonosPage, isLightsPage, isBatteryPage, isAppliancesPage = () => false, isRoomExplorerPage, isHouse3DPage } = page;
+  const { activePage, pagesConfig, pageSettings, editMode, isMediaPage, isSonosPage, isLightsPage, isAlarmPage = () => false, isBatteryPage, isAppliancesPage = () => false, isRoomExplorerPage, isHouse3DPage } = page;
   const {
     entities,
     conn,
@@ -89,6 +90,25 @@ export default function DashboardGrid({ page, media, grid, cards, actions, t }) 
             formatDuration={formatDuration}
             t={t}
             mode="sonos"
+          />
+        </Suspense>
+      </div>
+    );
+  }
+
+  if (isAlarmPage(activePage)) {
+    return (
+      <div key={activePage} className="page-transition">
+        <Suspense fallback={pageFallback}>
+          <AlarmPage
+            entities={entities}
+            conn={conn}
+            callService={callService}
+            getEntityImageUrl={getEntityImageUrl}
+            pageSettings={pageSettings}
+            pageId={activePage}
+            savePageSetting={savePageSetting}
+            t={t}
           />
         </Suspense>
       </div>

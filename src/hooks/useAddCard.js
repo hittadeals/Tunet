@@ -18,6 +18,7 @@ export function useAddCard({
   isMediaPage = () => false,
   isSonosPage = () => false,
   isLightsPage = () => false,
+  isAlarmPage = () => false,
   isBatteryPage = () => false,
   isRoomExplorerPage = () => false,
   isHouse3DPage = () => false,
@@ -90,6 +91,7 @@ export function useAddCard({
       isMediaPage(addCardTargetPage) ||
       isSonosPage(addCardTargetPage) ||
       isLightsPage(addCardTargetPage) ||
+      isAlarmPage(addCardTargetPage) ||
       isBatteryPage(addCardTargetPage) ||
       isRoomExplorerPage(addCardTargetPage) ||
       isHouse3DPage(addCardTargetPage)

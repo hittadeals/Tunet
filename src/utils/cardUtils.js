@@ -178,6 +178,14 @@ export function isLightsPage(pageId, pageSettings) {
 }
 
 /**
+ * Check if a page is an Alarm page.
+ */
+export function isAlarmPage(pageId, pageSettings) {
+  if (!pageId) return false;
+  return pageSettings?.[pageId]?.type === 'alarm';
+}
+
+/**
  * Check if a page is a Battery page.
  */
 export function isBatteryPage(pageId, pageSettings) {

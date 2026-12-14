@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Plus, LayoutGrid, Music, Speaker, Lightbulb, Battery, Home, Building2, Zap } from 'lucide-react';
+import { X, Plus, LayoutGrid, Music, Speaker, Lightbulb, Battery, Home, Building2, Zap, Shield } from 'lucide-react';
 import IconPicker from '../components/ui/IconPicker';
 import AccessibleModalShell from '../components/ui/AccessibleModalShell';
 
@@ -28,6 +28,7 @@ export default function AddPageModal({
   onCreateMedia,
   onCreateSonos,
   onCreateLights,
+  onCreateAlarm,
   onCreateBattery,
   onCreateAppliances,
   onCreateRoomExplorer,
@@ -102,6 +103,13 @@ export default function AddPageModal({
               icon={Lightbulb}
               label={t('addCard.type.light')}
               isActive={activeTab === 'lights'}
+              onSelect={setActiveTab}
+            />
+            <PageTypeButton
+              type="alarm"
+              icon={Shield}
+              label={t('addCard.type.alarm')}
+              isActive={activeTab === 'alarm'}
               onSelect={setActiveTab}
             />
             <PageTypeButton
@@ -242,6 +250,23 @@ export default function AddPageModal({
               </div>
               <button
                 onClick={onCreateAppliances}
+                className="flex w-full items-center justify-center gap-2 rounded-2xl border border-[var(--accent-color)] bg-[var(--accent-bg)] py-4 font-bold tracking-widest text-[var(--accent-color)] uppercase transition-colors hover:opacity-90"
+              >
+                <Plus className="h-5 w-5" /> {t('page.create')}
+              </button>
+            </>
+          ) : activeTab === 'alarm' ? (
+            <>
+              <div className="popup-surface rounded-2xl p-4 text-sm text-[var(--text-secondary)]">
+                <p className="mb-2 text-[10px] font-bold tracking-widest text-[var(--text-muted)] uppercase">
+                  {t('addCard.type.alarm')}
+                </p>
+                <p className="leading-relaxed">
+                  {t('alarm.createDescription') || 'Alarm status, arming, sensors and cameras in one place.'}
+                </p>
+              </div>
+              <button
+                onClick={onCreateAlarm}
                 className="flex w-full items-center justify-center gap-2 rounded-2xl border border-[var(--accent-color)] bg-[var(--accent-bg)] py-4 font-bold tracking-widest text-[var(--accent-color)] uppercase transition-colors hover:opacity-90"
               >
                 <Plus className="h-5 w-5" /> {t('page.create')}

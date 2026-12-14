@@ -298,6 +298,7 @@
  * @property {() => void} createMediaPage
  * @property {() => void} createSonosPage
  * @property {() => void} createLightsPage
+ * @property {() => void} createAlarmPage
  * @property {() => void} createBatteryPage
  * @property {() => void} createRoomExplorerPage
  * @property {() => void} createHouse3DPage
@@ -312,6 +313,7 @@
  * @property {(pageId: string) => boolean} isMediaPage
  * @property {(pageId: string) => boolean} isSonosPage
  * @property {(pageId: string) => boolean} isLightsPage
+ * @property {(pageId: string) => boolean} isAlarmPage
  * @property {(pageId: string) => boolean} isBatteryPage
  * @property {(pageId: string) => boolean} isRoomExplorerPage
  * @property {(pageId: string) => boolean} isHouse3DPage

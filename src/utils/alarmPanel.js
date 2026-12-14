@@ -86,6 +86,9 @@ export const requiresCode = (actionKey, entity) => {
  * dashboard can arm with force or skip the exit delay; everything else uses the
  * core alarm_control_panel services.
  */
+/** @typedef {{ actionKey?: string, entity?: any, code?: string, skipDelay?: boolean, force?: boolean }} ArmRequestOptions */
+
+/** @param {ArmRequestOptions} options */
 export const buildArmRequest = ({
   actionKey,
   entity,

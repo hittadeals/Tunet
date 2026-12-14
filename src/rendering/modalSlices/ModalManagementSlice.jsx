@@ -58,6 +58,7 @@ export function ModalManagementSlice({
     createSonosPage,
     createLightsPage,
     createBatteryPage,
+    createAlarmPage,
     createAppliancesPage,
     createRoomExplorerPage,
     createHouse3DPage,
@@ -222,6 +223,7 @@ export function ModalManagementSlice({
             onCreateMedia={createMediaPage}
             onCreateSonos={createSonosPage}
             onCreateLights={createLightsPage}
+            onCreateAlarm={createAlarmPage}
             onCreateBattery={createBatteryPage}
             onCreateAppliances={createAppliancesPage}
             onCreateRoomExplorer={createRoomExplorerPage}

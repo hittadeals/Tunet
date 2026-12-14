@@ -32,7 +32,10 @@ export const writeStartPage = (pageId, storage = getDefaultStorage()) => {
  * last visited page, then home. Candidates that are not in `pages` are ignored so
  * a deleted page cannot redirect the app to a dead route.
  */
-export const resolveStartPage = ({ routePage, startPage, lastPage, pages } = {}) => {
+/** @typedef {{ routePage?: string, startPage?: string, lastPage?: string, pages?: string[] }} StartPageOptions */
+
+/** @param {StartPageOptions} options */
+export const resolveStartPage = ({ routePage, startPage, lastPage, pages }) => {
   const known = Array.isArray(pages) && pages.length > 0 ? new Set(pages) : null;
   const isValid = (id) => Boolean(id) && (!known || known.has(id));
 

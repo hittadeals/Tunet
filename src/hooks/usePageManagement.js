@@ -139,6 +139,15 @@ export function usePageManagement({
       defaultSlug: 'lights',
     });
 
+  const createAlarmPage = () =>
+    createTypedPage({
+      labelKey: 'addCard.type.alarm',
+      fallbackLabel: 'Alarm',
+      defaultIcon: 'Shield',
+      defaultType: 'alarm',
+      defaultSlug: 'alarm',
+    });
+
   const createBatteryPage = () =>
     createTypedPage({
       labelKey: 'addCard.type.battery',
@@ -218,6 +227,7 @@ export function usePageManagement({
     createMediaPage,
     createSonosPage,
     createLightsPage,
+    createAlarmPage,
     createBatteryPage,
     createAppliancesPage,
     createRoomExplorerPage,

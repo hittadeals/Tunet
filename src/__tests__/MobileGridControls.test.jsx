@@ -13,6 +13,7 @@ const dashboardProps = {
     isSonosPage: () => false,
     isLightsPage: () => false,
     isBatteryPage: () => false,
+    isAlarmPage: () => false,
     isRoomExplorerPage: () => false,
   isHouse3DPage: () => false,
   },

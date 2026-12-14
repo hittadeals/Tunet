@@ -6,6 +6,7 @@ import {
   isMediaPage as _isMediaPage,
   isSonosPage as _isSonosPage,
   isLightsPage as _isLightsPage,
+  isAlarmPage as _isAlarmPage,
   isBatteryPage as _isBatteryPage,
   isAppliancesPage as _isAppliancesPage,
   isRoomExplorerPage as _isRoomExplorerPage,
@@ -207,6 +208,7 @@ export function useDashboardStateCoordinator(deps) {
   const isMediaPage = (pageId) => _isMediaPage(pageId, pageSettings);
   const isSonosPage = (pageId) => _isSonosPage(pageId, pageSettings);
   const isLightsPage = (pageId) => _isLightsPage(pageId, pageSettings);
+  const isAlarmPage = (pageId) => _isAlarmPage(pageId, pageSettings);
   const isBatteryPage = (pageId) => _isBatteryPage(pageId, pageSettings);
   const isAppliancesPage = (pageId) => _isAppliancesPage(pageId, pageSettings);
   const isRoomExplorerPage = (pageId) => _isRoomExplorerPage(pageId, pageSettings);
@@ -231,6 +233,7 @@ export function useDashboardStateCoordinator(deps) {
     isMediaPage,
     isSonosPage,
     isLightsPage,
+    isAlarmPage,
     isBatteryPage,
     isAppliancesPage,
     isRoomExplorerPage,
