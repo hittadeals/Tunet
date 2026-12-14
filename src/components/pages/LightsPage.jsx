@@ -28,6 +28,7 @@ import DeviceArtPicker from '../ui/DeviceArtPicker';
 import IconPicker from '../ui/IconPicker';
 import { getAreas } from '../../services/haClient';
 import { collapseLightsByDevice } from '../../utils/lightDevices';
+import { applyLightExclusions, getCameraDeviceIds } from '../../utils/lightExclusions';
 import { getLoadedBundleHash } from '../../utils/buildInfo';
 
 const SLIDER_DEBOUNCE_MS = 200;
@@ -1048,9 +1049,21 @@ function LightsPage({
     [entities]
   );
   const hiddenSet = useMemo(() => new Set(hiddenIds ?? []), [hiddenIds]);
+  const excludedAreas = pageSettings?.[pageId]?.lightsExcludedAreas;
+  const hideCameraDevices = pageSettings?.[pageId]?.lightsHideCameraDevices !== false;
+  const cameraDeviceIds = useMemo(() => getCameraDeviceIds(entities), [entities]);
+  const exclusions = useMemo(
+    () =>
+      applyLightExclusions(allDevices, {
+        excludedAreas: Array.isArray(excludedAreas) ? excludedAreas : [],
+        cameraDeviceIds,
+        hideCameraDevices,
+      }),
+    [allDevices, excludedAreas, cameraDeviceIds, hideCameraDevices]
+  );
   const availableLights = useMemo(
-    () => allDevices.filter((entity) => !hiddenSet.has(entity.entity_id)),
-    [allDevices, hiddenSet]
+    () => exclusions.devices.filter((entity) => !hiddenSet.has(entity.entity_id)),
+    [exclusions, hiddenSet]
   );
   // One tile per physical device by default; segments are opt-in.
   const visibleLights = useMemo(
@@ -1799,7 +1812,61 @@ function LightsPage({
             <span>
               {t('lights.diagCollapsed') || 'collapsed'} {collapsedCount}
             </span>
+            <span>
+              {t('lights.diagExcludedAreas') || 'excluded areas'} {exclusions.excludedByArea}
+            </span>
+            <span>
+              {t('lights.diagExcludedCameras') || 'excluded cameras'} {exclusions.excludedByCamera}
+            </span>
           </p>
+
+          <div className="mb-3 space-y-2">
+            <label className="flex min-h-10 items-center gap-2 rounded-xl bg-[var(--glass-bg)] px-3 text-[11px] font-semibold text-[var(--text-secondary)]">
+              <input
+                type="checkbox"
+                checked={hideCameraDevices}
+                onChange={(event) =>
+                  savePageSetting?.(pageId, 'lightsHideCameraDevices', event.target.checked)
+                }
+              />
+              {t('lights.hideCameraDevices') || 'Hide camera devices'}
+            </label>
+
+            {areas.length > 0 && (
+              <div className="rounded-xl bg-[var(--glass-bg)] p-2">
+                <p className="mb-1.5 px-1 text-[10px] font-bold tracking-widest text-[var(--text-muted)] uppercase">
+                  {t('lights.excludedAreas') || 'Excluded areas'}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {areas.map((area) => {
+                    const excluded =
+                      Array.isArray(excludedAreas) && excludedAreas.includes(area.area_id);
+                    return (
+                      <button
+                        key={area.area_id}
+                        type="button"
+                        aria-pressed={excluded}
+                        onClick={() => {
+                          const current = Array.isArray(excludedAreas) ? excludedAreas : [];
+                          const next = excluded
+                            ? current.filter((id) => id !== area.area_id)
+                            : [...current, area.area_id];
+                          savePageSetting?.(pageId, 'lightsExcludedAreas', next);
+                        }}
+                        className={`rounded-full border px-3 py-1.5 text-[10px] font-bold tracking-widest uppercase transition-colors ${
+                          excluded
+                            ? 'border-[var(--accent-color)] bg-[var(--accent-bg)] text-[var(--accent-color)]'
+                            : 'border-[var(--glass-border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        {area.name || area.area_id}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
 
           <div className="relative mb-3">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
