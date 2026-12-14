@@ -161,6 +161,37 @@ describe('LightsPage rooms view', () => {
     expect(diagnostics).toHaveTextContent('lights.diagHidden 0');
   });
 
+  it('picks an illustration from the lamp name when none is chosen', () => {
+    const { container } = renderPage({
+      entities: {
+        'light.julgran': {
+          entity_id: 'light.julgran',
+          state: 'on',
+          attributes: { friendly_name: 'Julgran' },
+        },
+      },
+      pageSettings: { lights: { lightsView: 'gallery', lightsSort: 'name-az' } },
+    });
+
+    expect(container.querySelector('img[src*="christmas_tree"]')).not.toBeNull();
+  });
+
+  it('lets an explicit "no illustration" choice win over the name match', () => {
+    const { container } = renderPage({
+      entities: {
+        'light.julgran': {
+          entity_id: 'light.julgran',
+          state: 'on',
+          attributes: { friendly_name: 'Julgran' },
+        },
+      },
+      customArt: { 'light.julgran': 'none' },
+      pageSettings: { lights: { lightsView: 'gallery', lightsSort: 'name-az' } },
+    });
+
+    expect(container.querySelector('img[src*="christmas_tree"]')).toBeNull();
+  });
+
   it('hides lights that belong to a camera device', () => {
     renderPage({
       entities: {

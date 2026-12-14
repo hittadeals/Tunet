@@ -29,6 +29,7 @@ import IconPicker from '../ui/IconPicker';
 import { getAreas } from '../../services/haClient';
 import { collapseLightsByDevice } from '../../utils/lightDevices';
 import { applyLightExclusions, getCameraDeviceIds } from '../../utils/lightExclusions';
+import { resolveEntityArtKey } from '../../config/deviceArt';
 import { getLoadedBundleHash } from '../../utils/buildInfo';
 
 const SLIDER_DEBOUNCE_MS = 200;
@@ -1414,11 +1415,7 @@ function LightsPage({
 
   const selectAllDevices = () => saveHidden([]);
 
-  const getArtKey = (entity) => {
-    const override = customArt?.[entity.entity_id];
-    if (override === 'none') return null;
-    return override || null;
-  };
+  const getArtKey = (entity) => resolveEntityArtKey(entity.entity_id, entity, customArt);
 
   const getIconName = (entity) =>
     customIcons?.[entity.entity_id] || entity.attributes?.icon || null;
