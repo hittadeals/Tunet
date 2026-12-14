@@ -1,10 +1,17 @@
-const SEGMENT_NAME_PATTERN =
-  /\b(?:segment(?:s)?|seg|zone|part|channel|pixel|strip\s*\d+|light\s*\d+|led\s*\d+)\b/i;
+// "Segment", "Zone 2", "Strip1", "RGBIC Lightbar Segment1" … A trailing number
+// may follow without a space, which is what Govee-style names look like.
+const SEGMENT_KEYWORDS = 'segments?|seg|zone|part|channel|pixel|strip|light|led';
+const SEGMENT_NAME_PATTERN = new RegExp(
+  String.raw`\b(?:${SEGMENT_KEYWORDS})(?:\s*#?\s*\d+\b|\b)`,
+  'i'
+);
 const SEGMENT_ID_PATTERN = /_(?:segment|seg|zone|part|channel|pixel|s)_?\d+$/i;
 // Trailing "Segment 3", "Zone 2", "Strip 1" … used to find the fixture name a
 // segment belongs to when Home Assistant does not tell us the device.
-const SEGMENT_SUFFIX_PATTERN =
-  /[\s\-–—]*(?:segment(?:s)?|seg|zone|part|channel|pixel|led|light|strip)\s*#?\s*\d+$/i;
+const SEGMENT_SUFFIX_PATTERN = new RegExp(
+  String.raw`[\s\-–—]*(?:${SEGMENT_KEYWORDS})\s*#?\s*\d+\s*$`,
+  'i'
+);
 
 const isLight = (entity) => String(entity?.entity_id || '').startsWith('light.');
 
@@ -69,32 +76,44 @@ const getSegmentBaseName = (entity) => {
  * "Govee Strip Segment 1…10" still becomes one tile.
  */
 const collapseSegmentsByName = (lights, hidden) => {
-  const groups = new Map();
-  const mains = new Map();
+  const mainsByArea = new Map();
+  const mainsByBase = new Map();
+
   lights.forEach((entity) => {
-    if (hidden.has(entity.entity_id)) return;
-    const areaKey = entity?.attributes?.area_id || '';
-    const namedSegment = isSegmentLike(entity);
-    const base = (namedSegment ? getSegmentBaseName(entity) : getEntityDisplayName(entity))
-      .toLowerCase()
-      .trim();
+    if (hidden.has(entity.entity_id) || isSegmentLike(entity)) return;
+    const base = getEntityDisplayName(entity).toLowerCase().trim();
     if (!base) return;
-    const key = `${areaKey}|${base}`;
-    if (namedSegment) {
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(entity);
-    } else {
-      mains.set(key, entity);
-    }
+    const areaKey = entity?.attributes?.area_id || '';
+    if (!mainsByArea.has(`${areaKey}|${base}`)) mainsByArea.set(`${areaKey}|${base}`, entity);
+    if (!mainsByBase.has(base)) mainsByBase.set(base, []);
+    mainsByBase.get(base).push(entity);
   });
 
-  groups.forEach((group, key) => {
+  const groups = new Map();
+  lights.forEach((entity) => {
+    if (hidden.has(entity.entity_id) || !isSegmentLike(entity)) return;
+    const base = getSegmentBaseName(entity).toLowerCase().trim();
+    if (!base) return;
+    const areaKey = entity?.attributes?.area_id || '';
+
+    // A fixture in the same area always wins. Otherwise only a single fixture
+    // with that base name may claim the segments, so two identical lamps in
+    // different rooms never collapse into each other.
+    const sameAreaMain = mainsByArea.get(`${areaKey}|${base}`);
+    const baseMains = mainsByBase.get(base) || [];
+    const main = sameAreaMain || (baseMains.length === 1 ? baseMains[0] : null);
+
+    const key = main ? `main:${main.entity_id}` : `area:${areaKey}|${base}`;
+    if (!groups.has(key)) groups.set(key, { main, entities: [] });
+    groups.get(key).entities.push(entity);
+  });
+
+  groups.forEach(({ main, entities }) => {
     // A visible fixture entity with the same base name owns the tile; every
     // segment is redundant. Otherwise keep one representative segment.
-    const main = mains.get(key);
-    if (!main && group.length < 2) return;
-    const primary = main || pickPrimary(group);
-    group.forEach((entity) => {
+    if (!main && entities.length < 2) return;
+    const primary = main || pickPrimary(entities);
+    entities.forEach((entity) => {
       if (entity !== primary) hidden.add(entity.entity_id);
     });
   });

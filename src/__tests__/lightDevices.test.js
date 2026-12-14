@@ -66,6 +66,35 @@ describe('light device grouping', () => {
     expect(collapseLightsByDevice(lights)).toHaveLength(1);
   });
 
+  it('collapses segments that sit in a different area than their fixture', () => {
+    const lights = [
+      light('light.govee_tv', 'Govee TV', { area_id: 'living' }),
+      ...Array.from({ length: 15 }, (_, index) =>
+        light(`light.govee_tv_segment_${index + 1}`, `Govee TV Segment ${index + 1}`, {
+          area_id: index < 7 ? undefined : 'living',
+        })
+      ),
+    ];
+
+    expect(collapseLightsByDevice(lights).map((entity) => entity.entity_id)).toEqual([
+      'light.govee_tv',
+    ]);
+  });
+
+  it('keeps two identical fixtures in separate areas apart', () => {
+    const lights = [
+      light('light.strip_a', 'Govee Strip', { area_id: 'living' }),
+      light('light.strip_a_segment_1', 'Govee Strip Segment 1', { area_id: 'living' }),
+      light('light.strip_b', 'Govee Strip', { area_id: 'kitchen' }),
+      light('light.strip_b_segment_1', 'Govee Strip Segment 1', { area_id: 'kitchen' }),
+    ];
+
+    expect(collapseLightsByDevice(lights).map((entity) => entity.entity_id)).toEqual([
+      'light.strip_a',
+      'light.strip_b',
+    ]);
+  });
+
   it('returns every entity when segments are requested', () => {
     const lights = [
       light('light.govee_strip', 'Govee Strip', { device_id: 'govee-1' }),
@@ -89,5 +118,27 @@ describe('light device grouping', () => {
     expect(isSegmentLike(light('light.strip_zone_1', 'Strip Zone 1'))).toBe(true);
     expect(isSegmentLike(light('light.hue_segment_2', 'Hue'))).toBe(true);
     expect(isSegmentLike(light('light.living_room', 'Living room'))).toBe(false);
+  });
+
+  it('detects segment names without a space before the number', () => {
+    expect(isSegmentLike(light('light.bar_1', 'RGBIC Lightbar Segment1'))).toBe(true);
+    expect(isSegmentLike(light('light.bar_2', 'RGBIC Lightbar segment 12'))).toBe(true);
+    // Keyword inside another word must not count.
+    expect(isSegmentLike(light('light.partner', 'Partner Lamp'))).toBe(false);
+  });
+
+  it('collapses "RGBIC Lightbar Segment1…15" into the lightbar tile', () => {
+    const lights = [
+      light('light.rgbic_lightbar', 'RGBIC Lightbar'),
+      ...Array.from({ length: 15 }, (_, index) =>
+        light(`light.rgbic_lightbar_segment${index + 1}`, `RGBIC Lightbar Segment${index + 1}`, {
+          area_id: 'living',
+        })
+      ),
+    ];
+
+    expect(collapseLightsByDevice(lights).map((entity) => entity.entity_id)).toEqual([
+      'light.rgbic_lightbar',
+    ]);
   });
 });
