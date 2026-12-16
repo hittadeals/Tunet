@@ -40,7 +40,7 @@ describe('renderLockCard', () => {
     expect(screen.getByText('lock.front_door')).toBeInTheDocument();
   });
 
-  it('resolves composite lock cards through their stored lock entity id', () => {
+  it('resolves composite lock cards through their stored lock entity id', async () => {
     render(
       renderLockCard(
         'lock_card_1',
@@ -63,7 +63,7 @@ describe('renderLockCard', () => {
       )
     );
 
-    expect(screen.getByText('Front Door')).toBeInTheDocument();
+    expect(await screen.findByText('Front Door')).toBeInTheDocument();
     expect(screen.getAllByText('Locked').length).toBeGreaterThan(0);
   });
 });

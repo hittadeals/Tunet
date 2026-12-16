@@ -1,4 +1,5 @@
-import { CarCard } from '../../components';
+import { createLazyCard } from '../lazyCard';
+const CarCard = createLazyCard(() => import('../../components/cards/CarCard'));
 
 export function renderCarCard(cardId, dragProps, getControls, cardStyle, settingsKey, ctx) {
   const {

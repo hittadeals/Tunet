@@ -1,4 +1,5 @@
-import { CoverCard } from '../../components';
+import { createLazyCard } from '../lazyCard';
+const CoverCard = createLazyCard(() => import('../../components/cards/CoverCard'));
 import { getSettings, renderMissingEntityWhenReady } from '../helpers';
 
 export function renderCoverCard(cardId, dragProps, getControls, cardStyle, settingsKey, ctx) {

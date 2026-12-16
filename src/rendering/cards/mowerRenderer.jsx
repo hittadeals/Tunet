@@ -1,4 +1,5 @@
-import { MowerCard } from '../../components';
+import { createLazyCard } from '../lazyCard';
+const MowerCard = createLazyCard(() => import('../../components/cards/MowerCard'));
 import { getSettings } from '../helpers';
 
 export function renderMowerCard(mowerId, dragProps, getControls, cardStyle, settingsKey, ctx) {

@@ -1,4 +1,5 @@
-import { AlarmCard } from '../../components';
+import { createLazyCard } from '../lazyCard';
+const AlarmCard = createLazyCard(() => import('../../components/cards/AlarmCard'));
 import { getSettings, renderMissingEntityWhenReady } from '../helpers';
 
 export function renderAlarmCard(cardId, dragProps, getControls, cardStyle, settingsKey, ctx) {

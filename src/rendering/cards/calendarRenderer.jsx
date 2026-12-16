@@ -1,4 +1,5 @@
-import { CalendarCard } from '../../components';
+import { createLazyCard } from '../lazyCard';
+const CalendarCard = createLazyCard(() => import('../../components/cards/CalendarCard'));
 import { getLocaleForLanguage } from '../../i18n';
 import { getDeviceArtSrc, resolveEntityArtKey } from '../../config/deviceArt';
 import { getSettings, stopPropagation } from '../helpers';

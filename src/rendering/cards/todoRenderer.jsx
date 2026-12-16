@@ -1,4 +1,5 @@
-import { TodoCard } from '../../components';
+import { createLazyCard } from '../lazyCard';
+const TodoCard = createLazyCard(() => import('../../components/cards/TodoCard'));
 import { getDeviceArtSrc, resolveEntityArtKey } from '../../config/deviceArt';
 import { getSettings, stopPropagation } from '../helpers';
 

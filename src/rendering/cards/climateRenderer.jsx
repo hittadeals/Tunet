@@ -1,4 +1,5 @@
-import { GenericClimateCard } from '../../components';
+import { createLazyCard } from '../lazyCard';
+const GenericClimateCard = createLazyCard(() => import('../../components/cards/GenericClimateCard'));
 import { getSettings, renderMissingEntityWhenReady } from '../helpers';
 
 export function renderGenericClimateCard(

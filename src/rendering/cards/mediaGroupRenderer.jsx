@@ -1,4 +1,7 @@
-import { MediaGroupCard } from '../../components';
+import { createLazyCard } from '../lazyCard';
+const MediaGroupCard = createLazyCard(() =>
+  import('../../components/cards/MediaCards').then((module) => ({ default: module.MediaGroupCard }))
+);
 
 export function renderMediaGroupCard(cardId, dragProps, getControls, cardStyle, settingsKey, ctx) {
   const {

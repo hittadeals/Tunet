@@ -1,6 +1,4 @@
 import { normalizeName } from '../utils/houseScene';
-import { HA_DEVICE_ART } from './haDeviceArt.generated';
-import { getHaDeviceArtSearchTerms } from './haDeviceArtSearch';
 
 /**
  * Static appliance illustrations vendored from
@@ -499,9 +497,6 @@ export const DEVICE_ART = [
     keywords: [],
   },
   ...GALLERY_LAMPS_2_ENTRIES,
-  // Detailed drawings from almulder/ha-device-art. These are manual picks (no
-  // auto-matching keywords) and ship with a lit and an unlit SVG each.
-  ...HA_DEVICE_ART,
 ];
 
 const ART_BY_KEY = new Map(DEVICE_ART.map((entry) => [entry.key, entry]));
@@ -509,25 +504,31 @@ const KEYWORD_ENTRIES = DEVICE_ART.filter((entry) => entry.keywords.length > 0);
 
 export const DEVICE_ART_KEYS = DEVICE_ART.map((entry) => entry.key);
 
+// Detailed drawings from almulder/ha-device-art. Their key is "hda_" plus the
+// upstream file name, so runtime lookups do not need the full picker catalog.
+const HDA_ART_KEY = /^hda_[a-z0-9][a-z0-9_-]*$/i;
+
 export function isDeviceArtKey(key) {
-  return ART_BY_KEY.has(key);
+  return ART_BY_KEY.has(key) || (typeof key === 'string' && HDA_ART_KEY.test(key));
 }
 
 export function getDeviceArtSrc(key, active = true) {
-  if (!key || key === 'none' || !ART_BY_KEY.has(key)) return null;
-  const entry = ART_BY_KEY.get(key);
+  if (!key || key === 'none') return null;
   const base = import.meta.env?.BASE_URL || '/';
-  if (entry.variants) {
+  if (typeof key === 'string' && HDA_ART_KEY.test(key)) {
     const state = active === false ? 'off' : 'on';
-    return `${base.replace(/\/?$/, '/')}device-art/ha/${entry.file}-${state}.svg`;
+    return `${base.replace(/\/?$/, '/')}device-art/ha/${key.slice(4)}-${state}.svg`;
   }
+  if (!ART_BY_KEY.has(key)) return null;
+  const entry = ART_BY_KEY.get(key);
   const extension = entry.asset || 'svg';
   return `${base.replace(/\/?$/, '/')}device-art/${key}.${extension}`;
 }
 
 /** Animated SVG variant used by the consumption page, when one exists. */
 export function getAnimatedDeviceArtSrc(key) {
-  if (!key || key === 'none' || !ART_BY_KEY.has(key)) return null;
+  if (!key || key === 'none' || HDA_ART_KEY.test(key)) return null;
+  if (!ART_BY_KEY.has(key)) return null;
   const entry = ART_BY_KEY.get(key);
   if (entry.variants || (entry.asset || 'svg') !== 'svg') return null;
   const base = import.meta.env?.BASE_URL || '/';
@@ -578,41 +579,4 @@ export function resolveEntityArtKey(entityId, entity, overrides) {
   return getAutoDeviceArtKey(entityId, entity);
 }
 
-/** Category used to group the illustration picker. */
-const CATEGORY_RULES = [
-  ['bulbs', /(bulb|filament)/],
-  ['pendants', /(pendant|chandelier|cluster)/],
-  ['strips', /(strip|led_|garland|christmas)/],
-  ['outdoor', /(outdoor|garden|bollard|floodlight|post)/],
-  ['wall', /(wall|sconce|lantern)/],
-  ['floor', /(floor|arc_|torchiere|tripod)/],
-  ['ceiling', /(ceiling|track_|downlight)/],
-  ['table', /(table|desk|lamp|night)/],
-];
 
-export function getDeviceArtCategory(key) {
-  const configured = ART_BY_KEY.get(key)?.category;
-  if (configured) return configured;
-  for (const [category, pattern] of CATEGORY_RULES) {
-    if (pattern.test(key)) return category;
-  }
-  return 'appliances';
-}
-
-export function getDeviceArtOptions(t) {
-  return DEVICE_ART.map((entry) => ({
-    key: entry.key,
-    searchTerms: getHaDeviceArtSearchTerms(entry),
-    label: (() => {
-      if (entry.label) return entry.label;
-      const i18nKey = `deviceArt.kind.${entry.key}`;
-      const translated = t ? t(i18nKey) : i18nKey;
-      return translated === i18nKey
-        ? entry.key
-            .split('_')
-            .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-            .join(' ')
-        : translated;
-    })(),
-  }));
-}

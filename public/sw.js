@@ -24,7 +24,9 @@ async function cacheShellAssets(cache, html) {
       // this every navigation re-downloaded the whole shell in the background.
       if (await cache.match(url)) return;
       try {
-        const res = await fetch(url, { cache: 'reload' });
+        // Hashed assets are immutable; reuse the HTTP cache instead of forcing
+        // a second download right after the page already loaded them.
+        const res = await fetch(url);
         if (res.ok) await cache.put(url, res);
       } catch {
         // Non-fatal: asset gets cached on first runtime request instead.
@@ -65,7 +67,7 @@ async function precacheLazyAssets() {
     assets.map(async ({ url }) => {
       if (!url || (await cache.match(url))) return;
       try {
-        const response = await fetch(url, { cache: 'reload' });
+        const response = await fetch(url);
         if (response.ok) await cache.put(url, response);
       } catch {
         // Individual failures stay lazy; the fetch handler retries on demand.

@@ -1,4 +1,5 @@
-import { VacuumCard } from '../../components';
+import { createLazyCard } from '../lazyCard';
+const VacuumCard = createLazyCard(() => import('../../components/cards/VacuumCard'));
 import { getSettings } from '../helpers';
 
 export function renderVacuumCard(vacuumId, dragProps, getControls, cardStyle, settingsKey, ctx) {

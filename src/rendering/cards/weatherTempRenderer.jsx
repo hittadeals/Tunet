@@ -1,4 +1,5 @@
-import { WeatherTempCard } from '../../components';
+import { createLazyCard } from '../lazyCard';
+const WeatherTempCard = createLazyCard(() => import('../../components/cards/WeatherTempCard'));
 import { getSettings, renderMissingEntityWhenReady } from '../helpers';
 
 export function renderWeatherTempCard(cardId, dragProps, getControls, cardStyle, settingsKey, ctx) {

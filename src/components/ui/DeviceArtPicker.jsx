@@ -1,12 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Camera, ChevronDown, X } from '../../icons';
 import DeviceArtImage from './DeviceArtImage';
-import {
-  getAutoDeviceArtKey,
-  getDeviceArtCategory,
-  getDeviceArtOptions,
-  isDeviceArtKey,
-} from '../../config/deviceArt';
+import { getAutoDeviceArtKey, isDeviceArtKey } from '../../config/deviceArt';
+import { getDeviceArtCategory, getDeviceArtOptions } from '../../config/deviceArtCatalog';
 
 /**
  * Per-entity illustration picker. The value is stored globally per entity:

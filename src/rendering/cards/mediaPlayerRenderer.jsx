@@ -1,4 +1,7 @@
-import { MediaPlayerCard } from '../../components';
+import { createLazyCard } from '../lazyCard';
+const MediaPlayerCard = createLazyCard(() =>
+  import('../../components/cards/MediaCards').then((module) => ({ default: module.MediaPlayerCard }))
+);
 import { getSettings, renderMissingEntityWhenReady } from '../helpers';
 
 export function renderMediaPlayerCard(mpId, dragProps, getControls, cardStyle, settingsKey, ctx) {

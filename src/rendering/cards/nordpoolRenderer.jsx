@@ -1,4 +1,5 @@
-import { GenericNordpoolCard } from '../../components';
+import { createLazyCard } from '../lazyCard';
+const GenericNordpoolCard = createLazyCard(() => import('../../components/cards/GenericNordpoolCard'));
 import { getSettings, renderMissingEntityWhenReady } from '../helpers';
 
 export function renderNordpoolCard(cardId, dragProps, getControls, cardStyle, settingsKey, ctx) {

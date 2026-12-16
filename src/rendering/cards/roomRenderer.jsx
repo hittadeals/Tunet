@@ -1,4 +1,5 @@
-import { RoomCard } from '../../components';
+import { createLazyCard } from '../lazyCard';
+const RoomCard = createLazyCard(() => import('../../components/cards/RoomCard'));
 import { getSettings } from '../helpers';
 
 export function renderRoomCard(cardId, dragProps, getControls, cardStyle, settingsKey, ctx) {

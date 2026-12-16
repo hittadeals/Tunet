@@ -1,4 +1,5 @@
-import { FanCard } from '../../components';
+import { createLazyCard } from '../lazyCard';
+const FanCard = createLazyCard(() => import('../../components/cards/FanCard'));
 import { getSettings } from '../helpers';
 
 export function renderFanCard(fanId, dragProps, getControls, cardStyle, settingsKey, ctx) {

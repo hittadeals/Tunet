@@ -1,4 +1,5 @@
-import { GenericAppleTVCard } from '../../components';
+import { createLazyCard } from '../lazyCard';
+const GenericAppleTVCard = createLazyCard(() => import('../../components/cards/GenericAppleTVCard'));
 import { getSettings, renderMissingEntityWhenReady } from '../helpers';
 import { getDeviceArtSrc, resolveEntityArtKey } from '../../config/deviceArt';
 

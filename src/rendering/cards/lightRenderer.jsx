@@ -1,4 +1,5 @@
-import { LightCard } from '../../components';
+import { createLazyCard } from '../lazyCard';
+const LightCard = createLazyCard(() => import('../../components/cards/LightCard'));
 import { getSettings } from '../helpers';
 
 /**

@@ -1,4 +1,5 @@
-import { GenericEnergyCostCard } from '../../components';
+import { createLazyCard } from '../lazyCard';
+const GenericEnergyCostCard = createLazyCard(() => import('../../components/cards/GenericEnergyCostCard'));
 import { getSettings } from '../helpers';
 
 export function renderGenericCostCard(cardId, dragProps, getControls, cardStyle, settingsKey, ctx) {

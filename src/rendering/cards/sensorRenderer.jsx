@@ -1,4 +1,5 @@
-import { SensorCard } from '../../components';
+import { createLazyCard } from '../lazyCard';
+const SensorCard = createLazyCard(() => import('../../components/cards/SensorCard'));
 import { resolveSensorIcon } from '../../components/cards/sensorIcon';
 import { getSettings, renderMissingEntityWhenReady } from '../helpers';
 import { getDeviceArtSrc, resolveEntityArtKey } from '../../config/deviceArt';

@@ -1,4 +1,5 @@
-import { GenericAndroidTVCard } from '../../components';
+import { createLazyCard } from '../lazyCard';
+const GenericAndroidTVCard = createLazyCard(() => import('../../components/cards/GenericAndroidTVCard'));
 import { getSettings, renderMissingEntityWhenReady } from '../helpers';
 import { getDeviceArtSrc, resolveEntityArtKey } from '../../config/deviceArt';
 

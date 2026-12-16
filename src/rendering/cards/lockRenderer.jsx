@@ -1,4 +1,6 @@
-import { LockCard, MissingEntityCard } from '../../components';
+import { MissingEntityCard } from '../../components';
+import { createLazyCard } from '../lazyCard';
+const LockCard = createLazyCard(() => import('../../components/cards/LockCard'));
 import { getSettings } from '../helpers';
 
 export function renderLockCard(lockId, dragProps, getControls, cardStyle, settingsKey, ctx) {

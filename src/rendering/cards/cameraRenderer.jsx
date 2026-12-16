@@ -1,4 +1,5 @@
-import { CameraCard } from '../../components';
+import { createLazyCard } from '../lazyCard';
+const CameraCard = createLazyCard(() => import('../../components/cards/CameraCard'));
 import { getSettings, renderMissingEntityWhenReady } from '../helpers';
 
 /**
