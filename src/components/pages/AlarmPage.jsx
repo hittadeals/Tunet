@@ -1,6 +1,22 @@
 ﻿import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
-import { Check, Home, LogOut, Moon, Settings, Shield, ShieldAlert, Sun, Unlock, X } from '../../icons';
+import {
+  Activity,
+  Check,
+  DoorOpen,
+  Droplets,
+  Flame,
+  Home,
+  LogOut,
+  Moon,
+  Settings,
+  Shield,
+  ShieldAlert,
+  Sun,
+  Unlock,
+  Wind,
+  X,
+} from '../../icons';
 import { getAreas } from '../../services/haClient';
 import { appendCameraCacheBust } from '../../components/camera/CameraFeed';
 import CameraModal from '../../modals/CameraModal';
@@ -35,6 +51,21 @@ const SENSOR_DEVICE_CLASSES = [
   'safety',
   'tamper',
 ];
+
+const CONTACT_SENSOR_CLASSES = ['door', 'window', 'garage_door', 'opening'];
+
+const SENSOR_ICONS = {
+  door: DoorOpen,
+  window: Wind,
+  garage_door: DoorOpen,
+  opening: DoorOpen,
+  motion: Activity,
+  occupancy: Activity,
+  smoke: Flame,
+  moisture: Droplets,
+  safety: ShieldAlert,
+  tamper: ShieldAlert,
+};
 
 const CAMERA_INTERVAL_DEFAULT = 10;
 
@@ -190,6 +221,19 @@ function AlarmPage({
 
   const openSensors = attributes.open_sensors || {};
   const bypassedSensors = attributes.bypassed_sensors || [];
+
+  const sensorCounts = useMemo(() => {
+    let open = 0;
+    let closed = 0;
+    let unavailable = 0;
+    sensors.forEach((item) => {
+      const value = String(item.state || '');
+      if (value === 'on') open += 1;
+      else if (value === 'off') closed += 1;
+      else if (value === 'unavailable' || value === 'unknown') unavailable += 1;
+    });
+    return { open, closed, unavailable };
+  }, [sensors]);
 
   const toggleSelection = (key, entityId) => {
     const current = pageSettings?.[pageId]?.[key];
@@ -363,56 +407,115 @@ function AlarmPage({
             </p>
           )}
 
-          <section className="space-y-2">
-            <h3 className="text-[10px] font-bold tracking-[0.2em] text-[var(--text-muted)] uppercase">
-              {t('alarm.sensors') || 'Sensors'}
-            </h3>
+          <section className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-[10px] font-bold tracking-[0.2em] text-[var(--text-muted)] uppercase">
+                {t('alarm.sensors') || 'Sensors'}
+              </h3>
+              {sensors.length > 0 && (
+                <div
+                  data-testid="alarm-sensor-summary"
+                  className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold tracking-wider uppercase"
+                >
+                  {sensorCounts.open > 0 && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--status-error-border)] bg-[var(--status-error-bg)] px-2.5 py-1 text-[var(--status-error-fg)]">
+                      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
+                      {sensorCounts.open} {t('alarm.sensorOpen') || 'Open'}
+                    </span>
+                  )}
+                  {sensorCounts.closed > 0 && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-2.5 py-1 text-[var(--status-success-fg)]">
+                      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
+                      {sensorCounts.closed} {t('alarm.sensorClosed') || 'Closed'}
+                    </span>
+                  )}
+                  {sensorCounts.unavailable > 0 && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2.5 py-1 text-[var(--status-warning-fg)]">
+                      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
+                      {sensorCounts.unavailable} {t('alarm.sensorUnavailable') || 'Unavailable'}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
             {sensors.length === 0 ? (
               <p className="text-xs text-[var(--text-muted)]">{t('alarm.noSensors') || 'No sensors selected'}</p>
             ) : (
-              <ul className="space-y-1">
+              <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
                 {sensors.map((item) => {
                   const sensorState = String(item.state || '');
                   const unavailable = sensorState === 'unavailable' || sensorState === 'unknown';
                   const isOpen = sensorState === 'on';
+                  const deviceClass = String(item.attributes?.device_class || '');
+                  const isContact = CONTACT_SENSOR_CLASSES.includes(deviceClass);
+                  const SensorIcon = SENSOR_ICONS[deviceClass] || Shield;
                   const areaName = areaNames.get(item.attributes?.area_id);
+                  const stateLabel = unavailable
+                    ? t('alarm.sensorUnavailable') || 'Unavailable'
+                    : isContact
+                      ? isOpen
+                        ? t('alarm.sensorOpen') || 'Open'
+                        : t('alarm.sensorClosed') || 'Closed'
+                      : isOpen
+                        ? t('alarm.sensorDetected') || 'Detected'
+                        : t('alarm.sensorClear') || 'Clear';
+                  const tone = unavailable
+                    ? {
+                        card: 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)]',
+                        icon: 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning-fg)]',
+                        pill: 'bg-[var(--status-warning-bg)] text-[var(--status-warning-fg)]',
+                      }
+                    : isOpen
+                      ? {
+                          card: 'border-[var(--status-error-border)] bg-[var(--status-error-bg)]',
+                          icon: 'border-[var(--status-error-border)] bg-[var(--status-error-bg)] text-[var(--status-error-fg)]',
+                          pill: 'bg-[var(--status-error-bg)] text-[var(--status-error-fg)]',
+                        }
+                      : {
+                          card: 'border-[var(--glass-border)] bg-[var(--glass-bg)]',
+                          icon: 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success-fg)]',
+                          pill: 'bg-[var(--status-success-bg)] text-[var(--status-success-fg)]',
+                        };
                   return (
                     <li
                       key={item.entity_id}
                       data-testid={`alarm-sensor-${item.entity_id}`}
-                      className="flex items-center gap-2 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-bg)] px-3 py-2"
+                      data-state={unavailable ? 'unavailable' : isOpen ? 'open' : 'closed'}
+                      className={`flex items-center gap-3 rounded-2xl border px-3 py-2.5 transition-colors ${tone.card}`}
                     >
                       <span
                         aria-hidden="true"
-                        className="h-2 w-2 shrink-0 rounded-full"
-                        style={{
-                          backgroundColor: unavailable
-                            ? 'var(--status-warning-fg)'
-                            : isOpen
-                              ? 'var(--status-error-fg)'
-                              : 'var(--status-success-fg, #34d399)',
-                        }}
-                      />
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${tone.icon}`}
+                      >
+                        <SensorIcon className="h-4 w-4" />
+                      </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-xs font-semibold text-[var(--text-primary)]">
                           {item.attributes?.friendly_name || item.entity_id}
                         </span>
-                        <span className="block truncate text-[10px] text-[var(--text-muted)]">
-                          {[areaName, unavailable ? t('alarm.sensorUnavailable') || 'Unavailable' : sensorState]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </span>
+                        {areaName && (
+                          <span className="mt-0.5 block truncate text-[10px] text-[var(--text-muted)]">
+                            {areaName}
+                          </span>
+                        )}
                       </span>
-                      {openSensors[item.entity_id] && (
-                        <span className="shrink-0 rounded-full bg-[var(--status-error-bg)] px-2 py-0.5 text-[9px] font-bold tracking-widest text-[var(--status-error-fg)] uppercase">
-                          {t('alarm.sensorBlocking') || 'Blocking'}
+                      <span className="flex shrink-0 flex-col items-end gap-1">
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[9px] font-bold tracking-widest uppercase ${tone.pill}`}
+                        >
+                          {stateLabel}
                         </span>
-                      )}
-                      {bypassedSensors.includes(item.entity_id) && (
-                        <span className="shrink-0 rounded-full bg-[var(--glass-bg)] px-2 py-0.5 text-[9px] font-bold tracking-widest text-[var(--text-muted)] uppercase">
-                          {t('alarm.sensorBypassed') || 'Bypassed'}
-                        </span>
-                      )}
+                        {openSensors[item.entity_id] && (
+                          <span className="rounded-full bg-[var(--status-error-bg)] px-2 py-0.5 text-[9px] font-bold tracking-widest text-[var(--status-error-fg)] uppercase">
+                            {t('alarm.sensorBlocking') || 'Blocking'}
+                          </span>
+                        )}
+                        {bypassedSensors.includes(item.entity_id) && (
+                          <span className="rounded-full bg-[var(--glass-bg)] px-2 py-0.5 text-[9px] font-bold tracking-widest text-[var(--text-muted)] uppercase">
+                            {t('alarm.sensorBypassed') || 'Bypassed'}
+                          </span>
+                        )}
+                      </span>
                     </li>
                   );
                 })}

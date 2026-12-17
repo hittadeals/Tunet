@@ -91,6 +91,42 @@ describe('AlarmPage sensors and cameras', () => {
     );
   });
 
+  it('summarises open and closed sensors above the sensor cards', () => {
+    renderPage();
+    const summary = screen.getByTestId('alarm-sensor-summary');
+    expect(summary).toHaveTextContent('1');
+    expect(summary).toHaveTextContent('alarm.sensorOpen');
+    expect(summary).toHaveTextContent('alarm.sensorClosed');
+  });
+
+  it('labels sensor cards with readable state instead of raw on/off values', () => {
+    renderPage();
+    const openDoor = screen.getByTestId('alarm-sensor-binary_sensor.front_door');
+    expect(openDoor).toHaveAttribute('data-state', 'open');
+    expect(openDoor).toHaveTextContent('alarm.sensorOpen');
+
+    const closedMotion = screen.getByTestId('alarm-sensor-binary_sensor.hall_motion');
+    expect(closedMotion).toHaveAttribute('data-state', 'closed');
+    expect(closedMotion).toHaveTextContent('alarm.sensorClear');
+  });
+
+  it('still renders sensors with a fallback icon for other alarm device classes', () => {
+    renderPage({
+      entities: {
+        ...baseEntities,
+        'binary_sensor.safe': {
+          entity_id: 'binary_sensor.safe',
+          state: 'off',
+          attributes: { friendly_name: 'Safe', device_class: 'tamper' },
+        },
+      },
+    });
+    expect(screen.getByTestId('alarm-sensor-binary_sensor.safe')).toHaveAttribute(
+      'data-state',
+      'closed'
+    );
+  });
+
   it('renders camera tiles with a snapshot and opens the live modal', () => {
     renderPage();
     const tile = screen.getByTestId('alarm-camera-camera.entrance');
