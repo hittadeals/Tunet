@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { lazy, Suspense, useState, useMemo, useCallback, useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import {
   en,
@@ -24,7 +24,6 @@ import {
   useModalState,
   usePages,
 } from './contexts';
-import ModalManager from './rendering/ModalManager';
 import PersistentNotificationBridge from './components/ui/PersistentNotificationBridge';
 import { readStartPage, resolveStartPage } from './utils/startPage';
 
@@ -55,6 +54,8 @@ import {
 } from './services/oauthStorage';
 import { scheduleLikelyModalPrefetch, scheduleModalPrefetch } from './utils/prefetchModals';
 import { ensureFontFamilyLoaded } from './utils/fontLoader';
+
+const ModalManager = lazy(() => import('./rendering/ModalManager'));
 
 /** @typedef {import('./types/dashboard').AppContentProps} AppContentProps */
 
@@ -932,18 +933,20 @@ function ModalHost({
   );
 
   return (
-    <ModalManager
-      core={core}
-      modalState={combinedModalState}
-      appearance={appearance}
-      layout={layout}
-      onboarding={onboarding}
-      pageManagement={pageManagement}
-      entityHelpers={entityHelpers}
-      addCard={addCard}
-      cardConfig={cardConfig}
-      mediaTick={mediaTick}
-    />
+    <Suspense fallback={null}>
+      <ModalManager
+        core={core}
+        modalState={combinedModalState}
+        appearance={appearance}
+        layout={layout}
+        onboarding={onboarding}
+        pageManagement={pageManagement}
+        entityHelpers={entityHelpers}
+        addCard={addCard}
+        cardConfig={cardConfig}
+        mediaTick={mediaTick}
+      />
+    </Suspense>
   );
 }
 

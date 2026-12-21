@@ -44,6 +44,7 @@ function createWorker(shell = SHELL_HTML) {
   };
 
   let offline = false;
+  const clientNavigations = [];
 
   const sandbox = {
     caches,
@@ -51,7 +52,17 @@ function createWorker(shell = SHELL_HTML) {
     URL,
     location: { origin: ORIGIN },
     skipWaiting: () => {},
-    clients: { claim: () => {} },
+    registration: {},
+    clients: {
+      claim: async () => {},
+      matchAll: async () => [
+        {
+          navigate: async (url) => {
+            clientNavigations.push(url);
+          },
+        },
+      ],
+    },
     addEventListener: (type, handler) => listeners.set(type, handler),
     fetch: async (input) => {
       if (offline) throw new Error('offline');
@@ -69,6 +80,7 @@ function createWorker(shell = SHELL_HTML) {
     listeners,
     stores,
     fetched,
+    clientNavigations,
     shellStore: () => stores.get(CACHE_NAME),
     setOffline: (value) => {
       offline = value;
@@ -105,6 +117,21 @@ describe('service worker', () => {
     expect(store.has('./index.html')).toBe(true);
     expect(store.has('./assets/index.js')).toBe(true);
     expect(store.has('./assets/index.css')).toBe(true);
+  });
+
+  it('does not download lazy chunks during install', async () => {
+    const worker = createWorker();
+    await dispatch(worker, 'install').done;
+
+    expect(worker.fetched.some((url) => url.includes('precache-manifest.json'))).toBe(false);
+    expect(worker.fetched.every((url) => !url.includes('lazy'))).toBe(true);
+  });
+
+  it('activates without forcing open windows to reload', async () => {
+    const worker = createWorker();
+    await dispatch(worker, 'activate').done;
+
+    expect(worker.clientNavigations).toEqual([]);
   });
 
   it('serves the cached shell immediately and refreshes it in the background', async () => {

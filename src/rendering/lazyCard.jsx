@@ -13,7 +13,8 @@ export function createLazyCard(loader) {
         fallback={
           <div
             aria-hidden="true"
-            className="h-full w-full rounded-3xl"
+            data-card-skeleton="true"
+            className="h-full w-full animate-pulse rounded-3xl border border-[var(--glass-border)] bg-[var(--glass-bg)]"
             style={props.cardStyle || undefined}
           />
         }

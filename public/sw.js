@@ -45,37 +45,6 @@ async function precacheShell() {
   await cacheShellAssets(cache, html);
 }
 
-/**
- * Warm the lazily loaded chunks listed at build time. They are usually only
- * downloaded when a page/modal opens; fetching them now means the next cold
- * launch (and the first launch after an update) can paint pages from cache.
- */
-async function precacheLazyAssets() {
-  let manifest;
-  try {
-    const response = await fetch('./precache-manifest.json', { cache: 'no-store' });
-    if (!response.ok) return;
-    manifest = await response.json();
-  } catch {
-    return;
-  }
-
-  const assets = Array.isArray(manifest?.assets) ? manifest.assets : [];
-  if (assets.length === 0) return;
-  const cache = await caches.open(CACHE_NAME);
-  await Promise.all(
-    assets.map(async ({ url }) => {
-      if (!url || (await cache.match(url))) return;
-      try {
-        const response = await fetch(url);
-        if (response.ok) await cache.put(url, response);
-      } catch {
-        // Individual failures stay lazy; the fetch handler retries on demand.
-      }
-    })
-  );
-}
-
 const OFFLINE_FALLBACK = `<!doctype html>
 <html lang="en">
   <head>
@@ -176,10 +145,7 @@ self.addEventListener('install', (event) => {
   // build cached for days.
   self.skipWaiting();
   event.waitUntil(
-    (async () => {
-      await precacheShell();
-      await precacheLazyAssets();
-    })().catch((error) => {
+    precacheShell().catch((error) => {
       console.warn('Shell precache failed:', error);
     })
   );
@@ -210,17 +176,6 @@ self.addEventListener('activate', (event) => {
       }
 
       await self.clients.claim();
-
-      // Reload open dashboard windows once, so a page from the previous build
-      // cannot keep running against the new worker and its cache.
-      try {
-        const windows = await self.clients.matchAll({ type: 'window' });
-        await Promise.all(
-          windows.map((client) => client.navigate(client.url).catch(() => {}))
-        );
-      } catch {
-        // Older browsers may not expose WindowClient.navigate.
-      }
     })()
   );
 });

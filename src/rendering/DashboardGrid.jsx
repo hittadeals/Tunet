@@ -11,7 +11,14 @@ const AppliancesPage = lazy(() => import('../components/pages/AppliancesPage'));
 const RoomExplorerPage = lazy(() => import('../components/pages/RoomExplorerPage'));
 const House3DPage = lazy(() => import('../components/pages/House3DPage'));
 
-const pageFallback = <div className="page-transition min-h-[40vh]" aria-hidden="true" />;
+const pageFallback = (
+  <div
+    className="page-transition flex min-h-[40vh] items-center justify-center"
+    aria-hidden="true"
+  >
+    <span className="h-7 w-7 animate-spin rounded-full border-2 border-[var(--glass-border)] border-t-[var(--accent-color)]" />
+  </div>
+);
 
 export default function DashboardGrid({ page, media, grid, cards, actions, t }) {
   const { activePage, pagesConfig, pageSettings, editMode, isMediaPage, isSonosPage, isLightsPage, isAlarmPage = () => false, isBatteryPage, isAppliancesPage = () => false, isRoomExplorerPage, isHouse3DPage } = page;
