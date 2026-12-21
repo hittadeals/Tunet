@@ -224,15 +224,17 @@ const LightTile = memo(
     const supportsColor = isLight && supportsColorEntity(entity, entities);
 
     const accent = isScene ? '#a78bfa' : isSwitch ? '#34d399' : glow;
-    const brightnessFactor = visualIsOn
-      ? isScene
-        ? 1
-        : isDimmable
-          ? Math.max(0.25, brightnessPercent / 100)
-          : 1
-      : 0;
-    const glowStrength = 10 + Math.round(brightnessFactor * 24);
     const isAccentActive = visualIsOn || isScene;
+
+    const statusLabel = isScene
+      ? t('lights.scene') || 'Scene'
+      : isUnavailable
+        ? t('status.unavailable') || 'Unavailable'
+        : visualIsOn
+          ? isDimmable
+            ? `${brightnessPercent}%`
+            : t('common.on') || 'On'
+          : t('common.off') || 'Off';
 
     const handleToggle = (event) => {
       event?.stopPropagation();
@@ -277,7 +279,7 @@ const LightTile = memo(
           onDrop?.(entity_id);
         }}
         onDragEnd={() => onDragStart?.(null)}
-        className={`glass-texture group relative flex h-full min-h-[10.75rem] cursor-pointer flex-col overflow-hidden rounded-3xl border p-2 font-sans transition-all duration-300 animate-in fade-in hover:-translate-y-0.5 motion-reduce:animate-none motion-reduce:transform-none motion-reduce:transition-none ${
+        className={`glass-texture group relative flex h-full min-h-[8.5rem] cursor-pointer flex-col overflow-hidden rounded-2xl border p-3 font-sans transition-all duration-200 hover:-translate-y-0.5 motion-reduce:animate-none motion-reduce:transform-none motion-reduce:transition-none animate-in fade-in ${
           isUnavailable ? 'opacity-50' : ''
         } ${dragging ? 'opacity-40' : ''} ${
           selected ? 'ring-2 ring-[var(--accent-color)] ring-offset-2 ring-offset-[var(--bg-primary)]' : ''
@@ -285,38 +287,95 @@ const LightTile = memo(
         style={{
           animationDelay: `${Math.min(index, 20) * 25}ms`,
           background: isAccentActive
-            ? `radial-gradient(120% 100% at 50% 0%, color-mix(in srgb, ${accent} ${glowStrength}%, transparent), transparent 64%), var(--card-bg)`
+            ? `color-mix(in srgb, ${accent} 8%, var(--card-bg))`
             : 'var(--card-bg)',
           borderColor: isAccentActive
-            ? `color-mix(in srgb, ${accent} ${isScene ? 24 : 28}%, var(--surface-border))`
+            ? `color-mix(in srgb, ${accent} 24%, var(--surface-border))`
             : 'var(--glass-border)',
-          boxShadow: isAccentActive
-            ? `0 22px 45px -32px color-mix(in srgb, ${accent} 70%, transparent), inset 0 1px 0 color-mix(in srgb, ${accent} 12%, transparent)`
-            : undefined,
         }}
       >
-        {/* Area / drag handle in the top-left corner. */}
-        {manualMode ? (
+        {manualMode && (
           <span
             className="absolute top-2 left-2 z-20 flex h-5 w-5 items-center justify-center rounded-md bg-[var(--glass-bg)] text-[var(--text-muted)]"
             title={t('lights.dragHandle') || 'Drag to reorder'}
           >
             <GripVertical className="h-3 w-3" />
           </span>
-        ) : (
-          areaName && (
-            <span className="absolute top-2 left-2 z-20 max-w-[46%] truncate rounded-full bg-[var(--glass-bg)] px-2 py-0.5 text-[8px] font-bold tracking-[0.14em] text-[var(--text-muted)] uppercase backdrop-blur">
-              {areaName}
-            </span>
-          )
         )}
 
-        {/* Quick controls sit in the corner so the illustration can own the card. */}
-        <div className="absolute top-1.5 right-1.5 z-20 flex items-center gap-0.5">
+        <div className="flex items-start gap-2">
+          <button
+            type="button"
+            onClick={handleActivate}
+            disabled={isUnavailable}
+            aria-label={
+              isLight
+                ? `${name} — ${t('lights.openControls') || 'Open controls'}`
+                : `${name} — ${
+                    isScene
+                      ? t('lights.activate') || 'Activate'
+                      : visualIsOn
+                        ? t('common.off') || 'Off'
+                        : t('common.on') || 'On'
+                  }`
+            }
+            className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-color)] disabled:cursor-default"
+          >
+            <span
+              aria-hidden="true"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors"
+              style={
+                isAccentActive
+                  ? {
+                      backgroundColor: `color-mix(in srgb, ${accent} 14%, transparent)`,
+                      borderColor: `color-mix(in srgb, ${accent} 30%, transparent)`,
+                    }
+                  : {
+                      backgroundColor: 'var(--glass-bg)',
+                      borderColor: 'var(--glass-border)',
+                    }
+              }
+            >
+              {artKey ? (
+                <DeviceArtImage
+                  artKey={artKey}
+                  active={isAccentActive}
+                  className={`light-visual ${isAccentActive ? 'light-visual--on' : 'light-visual--off'} h-9 w-9 object-contain`}
+                  style={{ '--light-glow': accent }}
+                />
+              ) : (
+                <Icon
+                  className={`light-visual ${isAccentActive ? 'light-visual--on' : 'light-visual--off'} h-5 w-5`}
+                  style={{
+                    color: isAccentActive ? accent : 'var(--text-muted)',
+                    '--light-glow': accent,
+                  }}
+                />
+              )}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm leading-tight font-semibold text-[var(--text-primary)]">
+                {name}
+              </span>
+              <span className="mt-1 block truncate text-[11px] leading-tight font-semibold text-[var(--text-muted)]">
+                {statusLabel}
+                {isGroup && subEntities.length > 1 && ` · ${subEntities.length} ${t('lights.groups')}`}
+                {areaName && ` · ${areaName}`}
+                {visualIsOn && supportsColor && (
+                  <span
+                    aria-hidden="true"
+                    className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle"
+                    style={{ backgroundColor: glow }}
+                  />
+                )}
+              </span>
+            </span>
+          </button>
+
           {selectMode ? (
             <span
               aria-hidden="true"
-              className={`flex h-9 w-9 items-center justify-center rounded-full border-2 transition-colors ${
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
                 selected
                   ? 'border-[var(--accent-color)] bg-[var(--accent-color)] text-[var(--bg-primary)]'
                   : 'border-[var(--surface-border)] bg-[var(--glass-bg)] text-transparent'
@@ -325,149 +384,70 @@ const LightTile = memo(
               <Check className="h-4 w-4" />
             </span>
           ) : (
-            <>
-              <button
-                type="button"
-                onClick={() => onToggleFavorite(entity_id)}
-                aria-pressed={isFavorite}
-                aria-label={t('light.favorite') || 'Favorite'}
-                className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-color)] ${
-                  isFavorite
-                    ? 'text-[var(--domain-light)]'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                <Star className="h-4 w-4" fill={isFavorite ? 'currentColor' : 'none'} />
-              </button>
-              <button
-                type="button"
-                onClick={handleToggle}
-                disabled={isUnavailable}
-                className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-color)] ${
-                  visualIsOn
-                    ? 'hover:opacity-80'
-                    : 'bg-[var(--glass-bg)] text-[var(--text-muted)] hover:bg-[var(--glass-bg-hover)]'
-                } ${optimisticOn !== null ? 'opacity-80' : ''}`}
-                style={
-                  visualIsOn
-                    ? {
-                        backgroundColor: `color-mix(in srgb, ${accent} 18%, transparent)`,
-                        color: accent,
-                      }
-                    : undefined
-                }
-                aria-label={
-                  isScene
-                    ? `${name}: ${t('lights.activate') || 'Activate'}`
-                    : `${name}: ${visualIsOn ? t('common.off') || 'Off' : t('common.on') || 'On'}`
-                }
-              >
-                {isScene ? <Play className="h-4 w-4" /> : <Power className="h-4 w-4" />}
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={handleToggle}
+              disabled={isUnavailable}
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-color)] ${
+                visualIsOn
+                  ? 'hover:opacity-80'
+                  : 'bg-[var(--glass-bg)] text-[var(--text-muted)] hover:bg-[var(--glass-bg-hover)]'
+              } ${optimisticOn !== null ? 'opacity-80' : ''}`}
+              style={
+                visualIsOn
+                  ? {
+                      backgroundColor: `color-mix(in srgb, ${accent} 18%, transparent)`,
+                      color: accent,
+                    }
+                  : undefined
+              }
+              aria-label={
+                isScene
+                  ? `${name}: ${t('lights.activate') || 'Activate'}`
+                  : `${name}: ${visualIsOn ? t('common.off') || 'Off' : t('common.on') || 'On'}`
+              }
+            >
+              {isScene ? <Play className="h-4 w-4" /> : <Power className="h-4 w-4" />}
+            </button>
           )}
         </div>
 
-        {/* Centered illustration: fill the free height of the tile. */}
-        <button
-          type="button"
-          onClick={handleActivate}
-          disabled={isUnavailable}
-          aria-label={
-            isLight
-              ? `${name} — ${t('lights.openControls') || 'Open controls'}`
-              : `${name} — ${
-                  isScene
-                    ? t('lights.activate') || 'Activate'
-                    : visualIsOn
-                      ? t('common.off') || 'Off'
-                      : t('common.on') || 'On'
-                }`
-          }
-          className="relative flex min-h-0 flex-1 items-center justify-center rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-color)] disabled:cursor-default"
-        >
-          {/* Soft pedestal glow under the illustration. */}
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-1 left-1/2 h-6 w-28 -translate-x-1/2 rounded-[50%] blur-lg transition-opacity duration-500"
-            style={{
-              background: `radial-gradient(ellipse, ${accent}, transparent 70%)`,
-              opacity: isAccentActive ? 0.18 + brightnessFactor * 0.4 : 0,
-            }}
-          />
-          {/* Subtle contrast plate so dark art reads in both themes. */}
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-2xl bg-[radial-gradient(circle_at_50%_55%,color-mix(in_srgb,var(--text-primary)_5%,transparent),transparent_72%)]"
-          />
-          {artKey ? (
-            <DeviceArtImage
-              artKey={artKey}
-              active={isAccentActive}
-              className={`light-visual ${isAccentActive ? 'light-visual--on' : 'light-visual--off'} relative h-full max-h-[6.5rem] w-auto max-w-full object-contain transition-transform duration-300 group-hover:scale-105 motion-reduce:transform-none`}
-              style={{ '--light-glow': accent }}
-            />
-          ) : (
-            <Icon
-              className={`light-visual ${isAccentActive ? 'light-visual--on' : 'light-visual--off'} relative h-14 w-14 stroke-[1.5px] transition-[color,transform] duration-300 group-hover:scale-110 motion-reduce:transform-none`}
-              style={{
-                color: isAccentActive ? accent : 'var(--text-muted)',
-                '--light-glow': accent,
-              }}
-            />
-          )}
-        </button>
-
-        {/* Name + status centered under the illustration */}
-        <button
-          type="button"
-          onClick={handleActivate}
-          disabled={isUnavailable}
-          className="w-full rounded-xl px-1 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-color)] disabled:cursor-default"
-        >
-          <span className="block truncate text-[15px] leading-tight font-semibold text-[var(--text-primary)]">
-            {name}
-          </span>
-          <span className="mt-0.5 block truncate text-[9px] leading-tight font-bold tracking-[0.16em] text-[var(--text-muted)] uppercase">
-            {isScene
-              ? t('lights.scene') || 'Scene'
-              : isUnavailable
-                ? t('status.unavailable') || 'Unavailable'
-                : visualIsOn
-                  ? isDimmable
-                    ? `${brightnessPercent}%`
-                    : t('common.on') || 'On'
-                  : t('common.off') || 'Off'}
-            {isGroup && subEntities.length > 1 && ` · ${subEntities.length} ${t('lights.groups')}`}
-            {visualIsOn && supportsColor && (
-              <span
-                aria-hidden="true"
-                className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle"
-                style={{ backgroundColor: glow }}
+        <div className="mt-auto flex items-center gap-2 pt-3">
+          {isDimmable ? (
+            <div
+              className={`min-w-0 flex-1 transition-opacity duration-300 ${visualIsOn ? '' : 'opacity-55'}`}
+            >
+              <M3Slider
+                variant="level"
+                min={0}
+                max={255}
+                step={1}
+                value={optimisticBrightness ?? brightness}
+                disabled={isUnavailable}
+                onChange={(e) => onBrightness(entity_id, parseInt(e.target.value))}
+                colorClass="bg-[var(--domain-light)]"
+                ariaLabel={t('light.brightness') || 'Brightness'}
               />
-            )}
-          </span>
-        </button>
-
-        {/* Brightness slider is always reserved for dimmable lights so the grid
-            does not jump when a lamp is switched on or off. */}
-        {isDimmable && (
-          <div
-            className={`shrink-0 transition-opacity duration-300 ${visualIsOn ? '' : 'opacity-55'}`}
-          >
-            <M3Slider
-              variant="level"
-              min={0}
-              max={255}
-              step={1}
-              value={optimisticBrightness ?? brightness}
-              disabled={isUnavailable}
-              onChange={(e) => onBrightness(entity_id, parseInt(e.target.value))}
-              colorClass="bg-[var(--domain-light)]"
-              ariaLabel={t('light.brightness') || 'Brightness'}
-            />
-          </div>
-        )}
+            </div>
+          ) : (
+            <span className="min-w-0 flex-1" />
+          )}
+          {!selectMode && (
+            <button
+              type="button"
+              onClick={() => onToggleFavorite(entity_id)}
+              aria-pressed={isFavorite}
+              aria-label={t('light.favorite') || 'Favorite'}
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-color)] ${
+                isFavorite
+                  ? 'text-[var(--domain-light)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              <Star className="h-4 w-4" fill={isFavorite ? 'currentColor' : 'none'} />
+            </button>
+          )}
+        </div>
       </div>
     );
   }
@@ -524,6 +504,15 @@ const CompactLightTile = memo(function CompactLightTile({
   const glow = visualIsOn ? getLightColor(entity, entities) : 'var(--domain-light)';
   const accent = isScene ? '#a78bfa' : isSwitch ? '#34d399' : glow;
   const isAccentActive = visualIsOn || isScene;
+  const statusLabel = isScene
+    ? t('lights.scene') || 'Scene'
+    : isUnavailable
+      ? t('status.unavailable') || 'Unavailable'
+      : visualIsOn
+        ? isDimmable
+          ? `${brightnessPercent}%`
+          : t('common.on') || 'On'
+        : t('common.off') || 'Off';
 
   const handleToggle = (event) => {
     event?.stopPropagation();
@@ -568,87 +557,138 @@ const CompactLightTile = memo(function CompactLightTile({
         if (event.target.closest('button, input, [role="button"]')) return;
         handleActivate(event);
       }}
-      className={`glass-texture group relative flex cursor-pointer items-center gap-2 rounded-2xl border p-2 transition-all duration-200 hover:-translate-y-0.5 motion-reduce:transform-none motion-reduce:transition-none ${
+      className={`glass-texture group relative cursor-pointer rounded-2xl border p-2.5 transition-all duration-200 hover:-translate-y-0.5 motion-reduce:transform-none motion-reduce:transition-none ${
         isUnavailable ? 'opacity-50' : ''
       } ${dragging ? 'opacity-40' : ''} ${
         selected ? 'ring-2 ring-[var(--accent-color)] ring-offset-2 ring-offset-[var(--bg-primary)]' : ''
       } ${manualMode ? 'cursor-grab active:cursor-grabbing' : ''}`}
       style={{
         borderColor: isAccentActive
-          ? `color-mix(in srgb, ${accent} 26%, var(--surface-border))`
+          ? `color-mix(in srgb, ${accent} 24%, var(--surface-border))`
           : 'var(--glass-border)',
         background: isAccentActive
-          ? `color-mix(in srgb, ${accent} 6%, var(--card-bg))`
+          ? `color-mix(in srgb, ${accent} 8%, var(--card-bg))`
           : 'var(--card-bg)',
       }}
     >
-      {manualMode && (
-        <span className="text-[var(--text-muted)]" title={t('lights.dragHandle') || 'Drag to reorder'}>
-          <GripVertical className="h-4 w-4" />
-        </span>
-      )}
-      <button
-        type="button"
-        onClick={handleActivate}
-        disabled={isUnavailable}
-        aria-label={`${name} — ${
-          isLight
-            ? t('lights.openControls') || 'Open controls'
-            : isScene
-              ? t('lights.activate') || 'Activate'
-              : visualIsOn
-                ? t('common.off') || 'Off'
-                : t('common.on') || 'On'
-        }`}
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-color)] disabled:cursor-default"
-        style={
-          isAccentActive
-            ? {
-                backgroundColor: `color-mix(in srgb, ${accent} 16%, transparent)`,
-                color: accent,
-                boxShadow: `0 0 18px -6px color-mix(in srgb, ${accent} 65%, transparent)`,
-              }
-            : { backgroundColor: 'var(--glass-bg)', color: 'var(--text-muted)' }
-        }
-      >
-        {artKey ? (
-          <DeviceArtImage
-            artKey={artKey}
-            active={isAccentActive}
-            className={`light-visual ${isAccentActive ? 'light-visual--on' : 'light-visual--off'} h-9 w-9 object-contain`}
-            style={{ '--light-glow': accent }}
-          />
-        ) : (
-          <Icon
-            className={`light-visual ${isAccentActive ? 'light-visual--on' : 'light-visual--off'} h-5 w-5`}
-            style={{ '--light-glow': accent }}
-          />
+      <div className="flex items-center gap-2">
+        {manualMode && (
+          <span className="text-[var(--text-muted)]" title={t('lights.dragHandle') || 'Drag to reorder'}>
+            <GripVertical className="h-4 w-4" />
+          </span>
         )}
-      </button>
-      <button
-        type="button"
-        onClick={handleActivate}
-        disabled={isUnavailable}
-        className="min-w-0 flex-1 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-color)] disabled:cursor-default"
-      >
-        <span className="block truncate text-sm leading-tight font-semibold text-[var(--text-primary)]">
-          {name}
-        </span>
-        <span className="mt-0.5 block truncate text-[9px] leading-tight font-bold tracking-[0.16em] text-[var(--text-muted)] uppercase">
-          {isScene
-            ? t('lights.scene') || 'Scene'
-            : isUnavailable
-              ? t('status.unavailable') || 'Unavailable'
-              : visualIsOn
-                ? isDimmable
-                  ? `${brightnessPercent}%`
-                  : t('common.on') || 'On'
-                : t('common.off') || 'Off'}
-          {areaName && <span className="opacity-60"> · {areaName}</span>}
-        </span>
-      </button>
+        <button
+          type="button"
+          onClick={handleActivate}
+          disabled={isUnavailable}
+          aria-label={
+            isLight
+              ? `${name} — ${t('lights.openControls') || 'Open controls'}`
+              : `${name} — ${
+                  isScene
+                    ? t('lights.activate') || 'Activate'
+                    : visualIsOn
+                      ? t('common.off') || 'Off'
+                      : t('common.on') || 'On'
+                }`
+          }
+          className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-color)] disabled:cursor-default"
+        >
+          <span
+            aria-hidden="true"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors"
+            style={
+              isAccentActive
+                ? {
+                    backgroundColor: `color-mix(in srgb, ${accent} 14%, transparent)`,
+                    borderColor: `color-mix(in srgb, ${accent} 30%, transparent)`,
+                  }
+                : {
+                    backgroundColor: 'var(--glass-bg)',
+                    borderColor: 'var(--glass-border)',
+                  }
+            }
+          >
+            {artKey ? (
+              <DeviceArtImage
+                artKey={artKey}
+                active={isAccentActive}
+                className={`light-visual ${isAccentActive ? 'light-visual--on' : 'light-visual--off'} h-8 w-8 object-contain`}
+                style={{ '--light-glow': accent }}
+              />
+            ) : (
+              <Icon
+                className={`light-visual ${isAccentActive ? 'light-visual--on' : 'light-visual--off'} h-5 w-5`}
+                style={{
+                  color: isAccentActive ? accent : 'var(--text-muted)',
+                  '--light-glow': accent,
+                }}
+              />
+            )}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm leading-tight font-semibold text-[var(--text-primary)]">
+              {name}
+            </span>
+            <span className="mt-0.5 block truncate text-[11px] leading-tight font-semibold text-[var(--text-muted)]">
+              {statusLabel}
+              {areaName && <span className="opacity-60"> · {areaName}</span>}
+            </span>
+          </span>
+        </button>
+        {selectMode ? (
+          <span
+            aria-hidden="true"
+            className={`mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 ${
+              selected
+                ? 'border-[var(--accent-color)] bg-[var(--accent-color)] text-[var(--bg-primary)]'
+                : 'border-[var(--surface-border)] text-transparent'
+            }`}
+          >
+            <Check className="h-4 w-4" />
+          </span>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={() => onToggleFavorite(entity_id)}
+              aria-pressed={isFavorite}
+              aria-label={t('light.favorite') || 'Favorite'}
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors ${
+                isFavorite ? 'text-[var(--domain-light)]' : 'text-[var(--text-muted)]'
+              }`}
+            >
+              <Star className="h-4 w-4" fill={isFavorite ? 'currentColor' : 'none'} />
+            </button>
+            <button
+              type="button"
+              onClick={handleToggle}
+              disabled={isUnavailable}
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors ${
+                visualIsOn
+                  ? 'hover:opacity-80'
+                  : 'bg-[var(--glass-bg)] text-[var(--text-muted)]'
+              }`}
+              style={
+                visualIsOn
+                  ? { backgroundColor: `color-mix(in srgb, ${accent} 18%, transparent)`, color: accent }
+                  : undefined
+              }
+              aria-label={
+                isScene
+                  ? `${name}: ${t('lights.activate') || 'Activate'}`
+                  : `${name}: ${visualIsOn ? t('common.off') || 'Off' : t('common.on') || 'On'}`
+              }
+            >
+              {isScene ? <Play className="h-4 w-4" /> : <Power className="h-4 w-4" />}
+            </button>
+          </>
+        )}
+      </div>
       {isDimmable && (
-        <div className={`hidden w-24 shrink-0 sm:block ${visualIsOn ? '' : 'opacity-55'}`}>
+        <div
+          className={`mt-2.5 transition-opacity duration-300 ${visualIsOn ? '' : 'opacity-55'}`}
+        >
           <M3Slider
             variant="level"
             min={0}
@@ -662,53 +702,11 @@ const CompactLightTile = memo(function CompactLightTile({
           />
         </div>
       )}
-      {selectMode ? (
-        <span
-          aria-hidden="true"
-          className={`mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 ${
-            selected
-              ? 'border-[var(--accent-color)] bg-[var(--accent-color)] text-[var(--bg-primary)]'
-              : 'border-[var(--surface-border)] text-transparent'
-          }`}
-        >
-          <Check className="h-4 w-4" />
-        </span>
-      ) : (
-        <div className="flex shrink-0 items-center gap-0.5">
-          <button
-            type="button"
-            onClick={() => onToggleFavorite(entity_id)}
-            aria-pressed={isFavorite}
-            aria-label={t('light.favorite') || 'Favorite'}
-            className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
-              isFavorite ? 'text-[var(--domain-light)]' : 'text-[var(--text-muted)]'
-            }`}
-          >
-            <Star className="h-4 w-4" fill={isFavorite ? 'currentColor' : 'none'} />
-          </button>
-          <button
-            type="button"
-            onClick={handleToggle}
-            disabled={isUnavailable}
-            className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
-              visualIsOn
-                ? 'hover:opacity-80'
-                : 'bg-[var(--glass-bg)] text-[var(--text-muted)]'
-            }`}
-            style={visualIsOn ? { backgroundColor: `color-mix(in srgb, ${accent} 18%, transparent)`, color: accent } : undefined}
-            aria-label={
-              isScene
-                ? `${name}: ${t('lights.activate') || 'Activate'}`
-                : `${name}: ${visualIsOn ? t('common.off') || 'Off' : t('common.on') || 'On'}`
-            }
-          >
-            {isScene ? <Play className="h-4 w-4" /> : <Power className="h-4 w-4" />}
-          </button>
-        </div>
-      )}
     </div>
   );
 });
+
+// ── Confirm Button ───────────────────────────────────────────────────────────
 
 // ── Confirm Button ────────────────────────────────────────────────────────────
 
@@ -1341,6 +1339,27 @@ function LightsPage({
     [callService]
   );
 
+  const handleAreaPower = useCallback(
+    (lights) => {
+      const hasOn = lights.some((e) => e.state === 'on' && !e.entity_id.startsWith('scene.'));
+      if (hasOn) {
+        handleAreaOff(lights);
+        return;
+      }
+      lights
+        .filter(
+          (e) =>
+            e.state !== 'on' &&
+            !isUnavailableState(e.state) &&
+            !e.entity_id.startsWith('scene.')
+        )
+        .forEach((e) =>
+          callService(getControlDomain(e.entity_id), 'turn_on', { entity_id: e.entity_id })
+        );
+    },
+    [callService, handleAreaOff]
+  );
+
   const handleMultiOn = useCallback(() => {
     availableLights
       .filter(
@@ -1498,41 +1517,23 @@ function LightsPage({
         {lights.map((entity, index) => renderCompactRow(entity, index))}
       </div>
     ) : (
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
         {lights.map((entity, index) => renderTile(entity, index))}
       </div>
     );
-
-  const renderAreaIndicators = (lights) =>
-    lights.slice(0, 8).map((entity) => (
-      <span
-        key={entity.entity_id}
-        aria-hidden="true"
-        className="h-1.5 w-1.5 shrink-0 rounded-full"
-        style={{
-          backgroundColor:
-            entity.state === 'on'
-              ? entity.entity_id.startsWith('scene.')
-                ? '#a78bfa'
-                : getLightColor(entity, entities)
-              : 'var(--text-muted)',
-          opacity: entity.state === 'on' ? 1 : 0.35,
-        }}
-      />
-    ));
 
   const renderAreaOverview = () => (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
       {areaSections.map(([areaName, lights]) => {
         const onInArea = lights.filter((e) => e.state === 'on').length;
         const isActive = onInArea > 0;
+        const controllable = lights.filter((e) => !e.entity_id.startsWith('scene.'));
+        const hasControllable = controllable.some((e) => !isUnavailableState(e.state));
+        const previewLights = lights.slice(0, 3);
         return (
-          <button
+          <div
             key={areaName}
-            type="button"
-            onClick={() => setActiveArea(areaName)}
-            aria-label={`${areaName}: ${onInArea} ${t('common.on') || 'on'} / ${lights.length}`}
-            className={`group relative overflow-hidden rounded-3xl border p-4 text-left transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg ${
+            className={`glass-texture group relative overflow-hidden rounded-3xl border transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg ${
               isActive
                 ? 'border-[color-mix(in_srgb,var(--accent-color)_38%,var(--glass-border))] bg-[color-mix(in_srgb,var(--accent-color)_8%,var(--glass-bg))]'
                 : 'border-[var(--glass-border)] bg-[var(--glass-bg)] hover:bg-[var(--glass-bg-hover)]'
@@ -1545,33 +1546,93 @@ function LightsPage({
                 style={{ backgroundColor: 'var(--accent-color)' }}
               />
             )}
-            <div className="relative flex items-start justify-between gap-2">
-              <span
-                className={`flex h-10 w-10 items-center justify-center rounded-2xl transition-colors ${
+            <button
+              type="button"
+              onClick={() => setActiveArea(areaName)}
+              aria-label={`${areaName}: ${onInArea} ${t('common.on') || 'on'} / ${lights.length}`}
+              className="relative flex w-full flex-col p-4 pr-12 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-color)]"
+            >
+              <span className="flex items-center gap-1.5" aria-hidden="true">
+                {previewLights.map((entity) => {
+                  const entityOn = entity.state === 'on';
+                  const isScene = entity.entity_id.startsWith('scene.');
+                  const isSwitch =
+                    entity.entity_id.startsWith('switch.') ||
+                    entity.entity_id.startsWith('input_boolean.');
+                  const color = entityOn
+                    ? isScene
+                      ? '#a78bfa'
+                      : getLightColor(entity, entities)
+                    : 'var(--text-muted)';
+                  const artKey = getArtKey(entity);
+                  const customIcon = getIconName(entity);
+                  const DefaultIcon = isScene ? Sparkles : isSwitch ? ToggleRight : Lightbulb;
+                  const PreviewIcon = customIcon
+                    ? getIconComponent(customIcon) || DefaultIcon
+                    : DefaultIcon;
+                  return (
+                    <span
+                      key={entity.entity_id}
+                      className={`flex h-8 w-8 items-center justify-center rounded-xl border ${
+                        entityOn
+                          ? 'border-[color-mix(in_srgb,var(--accent-color)_30%,transparent)] bg-[color-mix(in_srgb,var(--accent-color)_12%,transparent)]'
+                          : 'border-[var(--surface-border)] bg-[var(--glass-bg)]'
+                      }`}
+                    >
+                      {artKey ? (
+                        <DeviceArtImage
+                          artKey={artKey}
+                          active={entityOn}
+                          className={`light-visual ${entityOn ? 'light-visual--on' : 'light-visual--off'} h-6 w-6 object-contain`}
+                          style={{ '--light-glow': color }}
+                        />
+                      ) : (
+                        <PreviewIcon
+                          className={`light-visual ${entityOn ? 'light-visual--on' : 'light-visual--off'} h-4 w-4`}
+                          style={{
+                            color: entityOn ? color : 'var(--text-muted)',
+                            '--light-glow': color,
+                          }}
+                        />
+                      )}
+                    </span>
+                  );
+                })}
+              </span>
+              <p className="relative mt-3 truncate text-sm font-semibold text-[var(--text-primary)]">
+                {areaName}
+              </p>
+              <div className="relative mt-2 flex items-center gap-2">
+                <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-[var(--glass-bg)]">
+                  <div
+                    className="h-full rounded-full bg-[var(--domain-light)] transition-all duration-500"
+                    style={{
+                      width: `${lights.length ? (onInArea / lights.length) * 100 : 0}%`,
+                      opacity: isActive ? 1 : 0.35,
+                    }}
+                  />
+                </div>
+                <span className="shrink-0 text-[11px] font-bold tabular-nums text-[var(--text-muted)]">
+                  {onInArea}/{lights.length}
+                </span>
+              </div>
+            </button>
+            {hasControllable && (
+              <button
+                type="button"
+                onClick={() => handleAreaPower(lights)}
+                aria-label={`${isActive ? t('lights.allOff') || 'All off' : t('lights.allOn') || 'All on'}: ${areaName}`}
+                title={`${isActive ? t('lights.allOff') || 'All off' : t('lights.allOn') || 'All on'}: ${areaName}`}
+                className={`absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-color)] ${
                   isActive
-                    ? 'bg-[color-mix(in_srgb,var(--accent-color)_18%,transparent)] text-[var(--accent-color)]'
-                    : 'bg-[var(--glass-bg-hover)] text-[var(--text-secondary)]'
+                    ? 'border-[color-mix(in_srgb,var(--accent-color)_35%,var(--glass-border))] bg-[color-mix(in_srgb,var(--accent-color)_16%,transparent)] text-[var(--accent-color)]'
+                    : 'border-[var(--glass-border)] bg-[var(--glass-bg)] text-[var(--text-secondary)] hover:bg-[var(--glass-bg-hover)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                <Sofa className="h-5 w-5" />
-              </span>
-              <span
-                className={`rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${
-                  isActive
-                    ? 'bg-[color-mix(in_srgb,var(--accent-color)_16%,transparent)] text-[var(--accent-color)]'
-                    : 'bg-[var(--glass-bg-hover)] text-[var(--text-muted)]'
-                }`}
-              >
-                {onInArea}/{lights.length}
-              </span>
-            </div>
-            <p className="relative mt-3 truncate text-sm font-semibold text-[var(--text-primary)]">
-              {areaName}
-            </p>
-            <div className="relative mt-2 flex items-center gap-1">
-              {renderAreaIndicators(lights)}
-            </div>
-          </button>
+                <Power className="h-4 w-4" />
+              </button>
+            )}
+          </div>
         );
       })}
     </div>
@@ -1686,6 +1747,7 @@ function LightsPage({
             type="button"
             onClick={handleToggleSelectMode}
             aria-pressed={selectMode}
+            aria-label={t('lights.selectMode') || 'Select'}
             className={`inline-flex min-h-10 items-center gap-1.5 rounded-2xl border px-3 text-[11px] font-bold tracking-widest uppercase transition-colors ${
               selectMode
                 ? 'border-[var(--accent-color)] bg-[var(--accent-bg)] text-[var(--accent-color)]'
@@ -1699,6 +1761,7 @@ function LightsPage({
             type="button"
             onClick={() => setSettingsOpen((open) => !open)}
             aria-expanded={settingsOpen}
+            aria-label={t('lights.customize') || 'Customize devices'}
             className={`inline-flex min-h-10 items-center gap-1.5 rounded-2xl border px-3 text-[11px] font-bold tracking-widest uppercase transition-colors ${
               settingsOpen
                 ? 'border-[var(--accent-color)] bg-[var(--accent-bg)] text-[var(--accent-color)]'
@@ -1706,7 +1769,7 @@ function LightsPage({
             }`}
           >
             <Settings className="h-3.5 w-3.5" />
-            {t('lights.customize') || 'Customize lamps'}
+            <span className="hidden sm:inline">{t('lights.customize') || 'Customize lamps'}</span>
           </button>
           {totalCount > 0 && (
             <>

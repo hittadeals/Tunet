@@ -315,6 +315,40 @@ describe('LightsPage rooms view', () => {
     expect(screen.getByRole('button', { name: 'lights.allAreas' })).toBeInTheDocument();
   });
 
+  it('turns off a lit room directly from the room overview', () => {
+    const callService = vi.fn();
+    renderPage({ callService });
+
+    fireEvent.click(screen.getByRole('button', { name: 'lights.viewAreas' }));
+    fireEvent.click(screen.getByRole('button', { name: 'lights.allOff: Vardagsrum' }));
+
+    expect(callService).toHaveBeenCalledWith('light', 'turn_off', {
+      entity_id: 'light.living_ceiling',
+    });
+    expect(screen.getByRole('button', { name: /^Vardagsrum/ })).toBeInTheDocument();
+  });
+
+  it('turns on a dark room directly from the room overview', () => {
+    const callService = vi.fn();
+    renderPage({
+      callService,
+      entities: {
+        ...entities,
+        'light.living_ceiling': light('light.living_ceiling', 'Taklampa', 'Vardagsrum'),
+      },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'lights.viewAreas' }));
+    fireEvent.click(screen.getByRole('button', { name: 'lights.allOn: Vardagsrum' }));
+
+    expect(callService).toHaveBeenCalledWith('light', 'turn_on', {
+      entity_id: 'light.living_ceiling',
+    });
+    expect(callService).toHaveBeenCalledWith('light', 'turn_on', {
+      entity_id: 'light.living_floor',
+    });
+  });
+
   it('returns to the room overview and turns off a room', () => {
     const callService = vi.fn();
     renderPage({ callService });
