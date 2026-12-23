@@ -151,10 +151,37 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// Kept for pages from older builds that still post SKIP_WAITING.
+async function cacheLoadedAssetUrls(urls) {
+  const cache = await caches.open(CACHE_NAME);
+  const uniqueUrls = [...new Set(Array.isArray(urls) ? urls : [])];
+  await Promise.all(
+    uniqueUrls.map(async (rawUrl) => {
+      let url;
+      try {
+        url = new URL(rawUrl, self.location.origin);
+      } catch {
+        return;
+      }
+      if (url.origin !== self.location.origin || !url.pathname.includes('/assets/')) return;
+      if (await cache.match(url.href)) return;
+      try {
+        const response = await fetch(url.href);
+        if (response.ok) await cache.put(url.href, response);
+      } catch {
+        // The runtime fetch handler will retry when the asset is needed.
+      }
+    })
+  );
+}
+
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
+  const data = event.data || {};
+  if (data.type === 'SKIP_WAITING') {
     self.skipWaiting();
+    return;
+  }
+  if (data.type === 'CACHE_URLS' && Array.isArray(data.urls)) {
+    event.waitUntil?.(cacheLoadedAssetUrls(data.urls));
   }
 });
 

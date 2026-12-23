@@ -127,6 +127,27 @@ describe('service worker', () => {
     expect(worker.fetched.every((url) => !url.includes('lazy'))).toBe(true);
   });
 
+  it('caches page assets sent by the client after the first render', async () => {
+    const worker = createWorker();
+    const pending = [];
+    worker.listeners.get('message')({
+      data: {
+        type: 'CACHE_URLS',
+        urls: [
+          `${ORIGIN}/assets/LightCard-abc.js`,
+          'https://evil.example/assets/other.js',
+          'not a url',
+        ],
+      },
+      waitUntil: (promise) => pending.push(promise),
+    });
+    await Promise.all(pending);
+
+    expect(worker.shellStore().has(`${ORIGIN}/assets/LightCard-abc.js`)).toBe(true);
+    expect(worker.fetched).toContain(`${ORIGIN}/assets/LightCard-abc.js`);
+    expect(worker.fetched).not.toContain('https://evil.example/assets/other.js');
+  });
+
   it('activates without forcing open windows to reload', async () => {
     const worker = createWorker();
     await dispatch(worker, 'activate').done;

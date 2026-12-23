@@ -118,6 +118,43 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
   const hadController = Boolean(navigator.serviceWorker.controller);
   let reloading = false;
 
+  const getLoadedAssetUrls = () => {
+    const origin = globalThis.window?.location?.origin;
+    if (!origin || typeof globalThis.performance === 'undefined') return [];
+    return [
+      ...new Set(
+        globalThis.performance
+          .getEntriesByType('resource')
+          .map((entry) => entry.name)
+          .filter((url) => {
+            if (!url.startsWith(`${origin}/assets/`)) return false;
+            try {
+              return new URL(url).pathname.includes('/assets/');
+            } catch {
+              return false;
+            }
+          })
+      ),
+    ];
+  };
+
+  const cacheLoadedAssets = () => {
+    navigator.serviceWorker.ready
+      .then((registration) => {
+        const send = () => {
+          const worker = navigator.serviceWorker.controller || registration.active;
+          const urls = getLoadedAssetUrls();
+          if (worker && urls.length > 0) {
+            worker.postMessage({ type: 'CACHE_URLS', urls });
+          }
+        };
+        send();
+        globalThis.window.setTimeout(send, 1500);
+        globalThis.window.setTimeout(send, 4000);
+      })
+      .catch(() => {});
+  };
+
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     // The first install also fires controllerchange; don't reload on a page
     // that was never controlled by a worker.
@@ -137,6 +174,7 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
         document.addEventListener('visibilitychange', () => {
           if (document.visibilityState === 'visible') checkForUpdate();
         });
+        cacheLoadedAssets();
       })
       .catch(() => {});
   });
