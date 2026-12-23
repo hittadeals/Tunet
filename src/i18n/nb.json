@@ -1328,6 +1328,7 @@
   "lights.hiddenUnavailable": "Skjult",
   "lights.toggleUnavailable": "Vis/skjul utilgjengelige lys",
   "lights.customize": "Tilpass enheter",
+  "lights.actions": "Handlinger",
   "lights.diagEntities": "entiteter",
   "lights.diagSwitches": "brytere",
   "lights.diagScenes": "scener",

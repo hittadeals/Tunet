@@ -578,6 +578,7 @@
   "lights.hiddenUnavailable": "Hidden",
   "lights.toggleUnavailable": "Show/hide unavailable lights",
   "lights.customize": "Customize devices",
+  "lights.actions": "Actions",
   "lights.diagEntities": "entities",
   "lights.diagSwitches": "switches",
   "lights.diagScenes": "scenes",

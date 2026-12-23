@@ -586,6 +586,7 @@
   "lights.toggleGroups": "Afficher/masquer les groupes de lumières",
   "lights.toggleUnavailable": "Afficher/masquer les lumières indisponibles",
   "lights.customize": "Personnaliser les appareils",
+  "lights.actions": "Actions",
   "lights.diagEntities": "entités",
   "lights.diagSwitches": "interrupteurs",
   "lights.diagScenes": "scènes",

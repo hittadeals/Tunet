@@ -586,6 +586,7 @@
   "lights.toggleGroups": "Visa/dölj ljusgrupper",
   "lights.toggleUnavailable": "Visa/dölj otillgängliga lampor",
   "lights.customize": "Anpassa enheter",
+  "lights.actions": "Åtgärder",
   "lights.diagEntities": "entiteter",
   "lights.diagSwitches": "brytare",
   "lights.diagScenes": "scener",

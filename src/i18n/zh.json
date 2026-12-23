@@ -1569,6 +1569,7 @@
   "lights.hiddenUnavailable": "已隐藏",
   "lights.toggleUnavailable": "显示/隐藏不可用的灯光",
   "lights.customize": "?????",
+  "lights.actions": "操作",
   "lights.diagEntities": "实体",
   "lights.diagSwitches": "开关",
   "lights.diagScenes": "场景",

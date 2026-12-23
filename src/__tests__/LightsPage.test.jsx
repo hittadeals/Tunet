@@ -107,6 +107,7 @@ describe('LightsPage rooms view', () => {
     expect(screen.getByText('Govee Strip')).toBeInTheDocument();
     expect(screen.queryByText('Govee Strip Segment 1')).not.toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole('button', { name: 'lights.actions' }));
     fireEvent.click(screen.getByRole('button', { name: 'lights.customize' }));
     fireEvent.click(screen.getByRole('button', { name: 'lights.showSegments' }));
 
@@ -153,6 +154,7 @@ describe('LightsPage rooms view', () => {
       pageSettings: { lights: { lightsView: 'gallery', lightsSort: 'name-az' } },
     });
 
+    fireEvent.click(screen.getByRole('button', { name: 'lights.actions' }));
     fireEvent.click(screen.getByRole('button', { name: 'lights.customize' }));
 
     const diagnostics = screen.getByTestId('lights-diagnostics');
@@ -256,6 +258,27 @@ describe('LightsPage rooms view', () => {
     );
     await waitFor(() => expect(screen.queryByText('Golvlampa')).not.toBeInTheDocument());
     expect(screen.getByText('Taklampa')).toBeInTheDocument();
+  });
+
+  it('confirms all-off from the actions menu', () => {
+    const callService = vi.fn();
+    renderPage({
+      callService,
+      pageSettings: { lights: { lightsView: 'gallery', lightsSort: 'name-az' } },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'lights.actions' }));
+    fireEvent.click(screen.getByRole('button', { name: 'lights.allOff' }));
+    expect(callService).not.toHaveBeenCalled();
+    expect(screen.getByText('lights.confirmAllOff')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'common.confirm' }));
+    expect(callService).toHaveBeenCalledWith('light', 'turn_off', {
+      entity_id: 'light.living_ceiling',
+    });
+    expect(callService).toHaveBeenCalledWith('light', 'turn_off', {
+      entity_id: 'light.kitchen',
+    });
   });
 
   it('picks up rooms added in Home Assistant while the page is open', async () => {

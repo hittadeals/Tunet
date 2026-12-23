@@ -74,6 +74,7 @@ test.describe('lights page', () => {
 
   test('keeps the last device reachable in the customize panel on a phone', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 520 });
+    await page.getByRole('button', { name: 'Actions' }).click();
     await page.getByRole('button', { name: /Customize devices/i }).click();
 
     const dialog = page.getByRole('dialog', { name: /Customize/i });
@@ -92,7 +93,9 @@ test.describe('lights page', () => {
     await expect(lastDevice).toHaveAttribute('aria-checked', 'false');
   });
 
-  test('customize panel lets you pick icon and illustration', async ({ page }) => {    await page.getByRole('button', { name: /Customize devices/i }).click();
+  test('customize panel lets you pick icon and illustration', async ({ page }) => {
+    await page.getByRole('button', { name: 'Actions' }).click();
+    await page.getByRole('button', { name: /Customize devices/i }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await expect(page.getByText('Customize devices', { exact: true }).first()).toBeVisible();
 
@@ -155,6 +158,7 @@ test.describe('lights page', () => {
     await page.getByRole('button', { name: 'Favorite' }).first().click();
     await expect(page.getByText('Favorites', { exact: true })).toBeVisible();
 
+    await page.getByRole('button', { name: 'Actions' }).click();
     await page.getByRole('button', { name: 'Select', exact: true }).click();
     await page
       .locator('[data-lights-tile="light.bedroom"]')

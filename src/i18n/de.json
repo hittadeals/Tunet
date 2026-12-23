@@ -586,6 +586,7 @@
   "lights.toggleGroups": "Lichtgruppen ein-/ausblenden",
   "lights.toggleUnavailable": "Nicht verfügbare Lichter ein-/ausblenden",
   "lights.customize": "Ger�te anpassen",
+  "lights.actions": "Aktionen",
   "lights.diagEntities": "Entitäten",
   "lights.diagSwitches": "Schalter",
   "lights.diagScenes": "Szenen",

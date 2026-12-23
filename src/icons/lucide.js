@@ -150,6 +150,7 @@ export {
   ToggleRight,
   Maximize2,
   Minimize2,
+  MoreHorizontal,
   Type,
   AlignLeft,
   LogIn,
